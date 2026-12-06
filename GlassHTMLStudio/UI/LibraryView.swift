@@ -24,75 +24,138 @@ struct LibraryView: View {
         return q.isEmpty ? library.documents : library.documents.filter { $0.name.localizedCaseInsensitiveContains(q) }
     }
 
+    // The screen is assembled in stages so the compiler type-checks each part separately
+    // (as one expression, Xcode 26 gave up on it: "unable to type-check in reasonable time").
     var body: some View {
+        withAlerts(withSheets(navigation))
+    }
+
+    private var navigation: some View {
         NavigationStack(path: $library.path) {
-            List {
-                if library.documents.isEmpty {
-                    emptyState.listRowBackground(Color.clear)
-                } else {
-                    let favorites = filtered.filter(\.isFavorite)
-                    if !favorites.isEmpty {
-                        Section("Favorites") { ForEach(favorites) { row($0) } }
-                    }
-                    Section {
-                        ForEach(filtered) { row($0) }
-                    } header: {
-                        Text(filtered.count == 1 ? "1 document" : "\(filtered.count) documents")
-                    } footer: {
-                        Text("Stored \(library.activeLocation == .iCloud ? "in iCloud Drive" : "on this device") • Local • Private • No tracking")
-                    }
-                }
-            }
-            .scrollContentBackground(.hidden)
-            .background(GlassBackground())
-            .searchable(text: $filter, prompt: "Filter by name")
-            .navigationTitle("Glass HTML Studio")
-            .navigationDestination(for: UUID.self) { DocumentScreen(documentID: $0) }
-            .toolbar { toolbar }
-            .refreshable { library.reload() }
-            .overlay { if library.isBusy { ProgressView().padding(24).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16)) } }
+            documentList
+                .scrollContentBackground(.hidden)
+                .background(GlassBackground())
+                .searchable(text: $filter, prompt: "Filter by name")
+                .navigationTitle("Glass HTML Studio")
+                .navigationDestination(for: UUID.self) { DocumentScreen(documentID: $0) }
+                .toolbar { toolbar }
+                .refreshable { library.reload() }
+                .overlay { busyOverlay }
         }
         .tint(.cyan)
-        .fileImporter(isPresented: $showImporter,
-                      allowedContentTypes: importKind == .folder ? [.folder] : [.html, .xml, .plainText, .svg],
-                      allowsMultipleSelection: importKind == .files) { result in
-            switch result {
-            case .success(let urls): Task { await library.importItems(urls) }
-            case .failure(let error): library.errorMessage = error.localizedDescription
+    }
+
+    private var documentList: some View {
+        List {
+            if library.documents.isEmpty {
+                emptyState.listRowBackground(Color.clear)
+            } else {
+                documentSections
             }
         }
-        .sheet(isPresented: $showPaste) { PasteCodeView() }
-        .sheet(isPresented: $showSearch) { SearchScreen(initialQuery: searchQuery) }
-        .onChange(of: library.requestedSheet, initial: true) { _, sheet in
-            switch sheet {
-            case .search(let q): searchQuery = q; showSearch = true; library.requestedSheet = nil
-            case .settings: showSettings = true; library.requestedSheet = nil
-            default: break   // .documentSettings is handled by the open document
+    }
+
+    @ViewBuilder
+    private var documentSections: some View {
+        let docs = filtered
+        let favorites = docs.filter(\.isFavorite)
+        if !favorites.isEmpty {
+            Section("Favorites") { ForEach(favorites) { row($0) } }
+        }
+        Section {
+            ForEach(docs) { row($0) }
+        } header: {
+            Text(docs.count == 1 ? "1 document" : "\(docs.count) documents")
+        } footer: {
+            Text(storageFooter)
+        }
+    }
+
+    private var storageFooter: String {
+        let place = library.activeLocation == .iCloud ? "in iCloud Drive" : "on this device"
+        return "Stored \(place) • Local • Private • No tracking"
+    }
+
+    @ViewBuilder
+    private var busyOverlay: some View {
+        if library.isBusy {
+            ProgressView()
+                .padding(24)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        }
+    }
+
+    private var importTypes: [UTType] {
+        importKind == .folder ? [.folder] : [.html, .xml, .plainText, .svg]
+    }
+
+    private func handleImport(_ result: Result<[URL], Error>) {
+        switch result {
+        case .success(let urls): Task { await library.importItems(urls) }
+        case .failure(let error): library.errorMessage = error.localizedDescription
+        }
+    }
+
+    private func handleRequestedSheet(_ sheet: AppSheet?) {
+        switch sheet {
+        case .search(let q): searchQuery = q; showSearch = true; library.requestedSheet = nil
+        case .settings: showSettings = true; library.requestedSheet = nil
+        default: break   // .documentSettings is handled by the open document
+        }
+    }
+
+    private func withSheets<Content: View>(_ content: Content) -> some View {
+        content
+            .fileImporter(isPresented: $showImporter, allowedContentTypes: importTypes,
+                          allowsMultipleSelection: importKind == .files, onCompletion: handleImport)
+            .sheet(isPresented: $showPaste) { PasteCodeView() }
+            .sheet(isPresented: $showSearch) { SearchScreen(initialQuery: searchQuery) }
+            .sheet(isPresented: $showSettings) { SettingsScreen() }
+            .onChange(of: library.requestedSheet, initial: true) { _, sheet in handleRequestedSheet(sheet) }
+    }
+
+    // MARK: Alerts
+
+    private var isRenaming: Binding<Bool> {
+        Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })
+    }
+    private var isDeleting: Binding<Bool> {
+        Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })
+    }
+    private var hasError: Binding<Bool> {
+        Binding(get: { library.errorMessage != nil }, set: { if !$0 { library.errorMessage = nil } })
+    }
+    private var hasNotice: Binding<Bool> {
+        Binding(get: { library.notice != nil }, set: { if !$0 { library.notice = nil } })
+    }
+
+    private func withAlerts<Content: View>(_ content: Content) -> some View {
+        content
+            .alert("New document", isPresented: $showNew) {
+                TextField("Name", text: $newName)
+                Button("Cancel", role: .cancel) {}
+                Button("Create") { createBlank() }
             }
-        }
-        .sheet(isPresented: $showSettings) { SettingsScreen() }
-        .alert("New document", isPresented: $showNew) {
-            TextField("Name", text: $newName)
-            Button("Cancel", role: .cancel) {}
-            Button("Create") { if let m = library.createBlank(name: newName) { library.path = [m.id] } }
-        }
-        .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-            TextField("Name", text: $renameText)
-            Button("Cancel", role: .cancel) {}
-            Button("Rename") { if let r = renaming { library.rename(r, to: renameText) } }
-        }
-        .confirmationDialog("Delete this document?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-                            titleVisibility: .visible, presenting: deleting) { doc in
-            Button("Delete \(doc.name)", role: .destructive) { library.delete(doc) }
-        } message: { doc in
-            Text(doc.isMultiFile ? "The folder and all its files will be removed from the library." : "The file will be removed from the library.")
-        }
-        .alert("Unable to complete", isPresented: Binding(get: { library.errorMessage != nil }, set: { if !$0 { library.errorMessage = nil } })) {
-            Button("OK") { library.errorMessage = nil }
-        } message: { Text(library.errorMessage ?? "") }
-        .alert("Note", isPresented: Binding(get: { library.notice != nil }, set: { if !$0 { library.notice = nil } })) {
-            Button("OK") { library.notice = nil }
-        } message: { Text(library.notice ?? "") }
+            .alert("Rename", isPresented: isRenaming) {
+                TextField("Name", text: $renameText)
+                Button("Cancel", role: .cancel) {}
+                Button("Rename") { if let r = renaming { library.rename(r, to: renameText) } }
+            }
+            .confirmationDialog("Delete this document?", isPresented: isDeleting, titleVisibility: .visible, presenting: deleting) { doc in
+                Button("Delete \(doc.name)", role: .destructive) { library.delete(doc) }
+            } message: { doc in
+                Text(doc.isMultiFile ? "The folder and all its files will be removed from the library." : "The file will be removed from the library.")
+            }
+            .alert("Unable to complete", isPresented: hasError) {
+                Button("OK") { library.errorMessage = nil }
+            } message: { Text(library.errorMessage ?? "") }
+            .alert("Note", isPresented: hasNotice) {
+                Button("OK") { library.notice = nil }
+            } message: { Text(library.notice ?? "") }
+    }
+
+    private func createBlank() {
+        if let m = library.createBlank(name: newName) { library.path = [m.id] }
     }
 
     @ToolbarContentBuilder
