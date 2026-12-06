@@ -1,0 +1,8 @@
+# Xcode / XcodeGen
+*.xcodeproj/
+*.xcworkspace/
+build/
+DerivedData/
+*.xcresult
+xcuserdata/
+.DS_Store
