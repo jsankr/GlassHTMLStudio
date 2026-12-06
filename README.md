@@ -61,15 +61,15 @@ project.yml             XcodeGen spec (Info.plist + entitlements are generated i
 ## Build and install on an iPhone
 
 1. On a Mac with Xcode 16 or later, install [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`) and run `xcodegen generate` in this folder.
-2. Open `GlassHTMLStudio.xcodeproj`. Signing is preset: team `59U2R33MN6`, bundle ID `com.jsankr.glassstudio`, iCloud container `iCloud.com.glassstudio`. With automatic signing, Xcode registers the App ID and the iCloud container the first time you build to a device. If Apple says the bundle ID or container is taken, change `com.jsankr.glassstudio` everywhere in `project.yml` (bundle ID, `NSUbiquitousContainers` and the entitlements) and run `xcodegen generate` again.
-3. If iCloud doesn't turn on automatically, open the target's **Signing & Capabilities**, check that *iCloud → iCloud Documents* is ticked with `iCloud.com.glassstudio` selected, and press the refresh button under Containers.
+2. Open `GlassHTMLStudio.xcodeproj`. Signing is preset: team `59U2R33MN6`, bundle ID `com.jsankr.glassstudio`, iCloud container `iCloud.com.jsankr.glassstudio`. With automatic signing, Xcode registers the App ID and the iCloud container the first time you build to a device. If Apple says the bundle ID or container is taken, change `com.jsankr.glassstudio` everywhere in `project.yml` (bundle ID, `NSUbiquitousContainers` and the entitlements) and run `xcodegen generate` again.
+3. If iCloud doesn't turn on automatically, open the target's **Signing & Capabilities**, check that *iCloud → iCloud Documents* is ticked with `iCloud.com.jsankr.glassstudio` selected, and press the refresh button under Containers.
 4. Build and run on your iPhone (enable Developer Mode if asked). Other people's iPhones need TestFlight or the App Store.
 
 ### TestFlight without a Mac
 
 The **TestFlight** workflow (Actions tab → TestFlight → Run workflow) builds, signs and uploads the app from a GitHub Mac. One-time setup:
 
-1. **Register the app ID.** In developer.apple.com → Identifiers, add App ID `com.jsankr.glassstudio` with the **iCloud** capability (CloudKit support not needed). Under Identifiers → iCloud Containers, add `iCloud.com.glassstudio` and assign it to the App ID.
+1. **Register the app ID.** In developer.apple.com → Identifiers, add App ID `com.jsankr.glassstudio` with the **iCloud** capability (CloudKit support not needed). Under Identifiers → iCloud Containers, add `iCloud.com.jsankr.glassstudio` and assign it to the App ID.
 2. **Create the app.** In App Store Connect → Apps → **+** → New App: iOS, any name, bundle ID `com.jsankr.glassstudio`, SKU e.g. `glassstudio`.
 3. **Create an API key.** App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → **+**, access **Admin** (needed so the build can create signing certificates). Download the `.p8` file (only possible once) and note the Key ID and Issuer ID.
 4. **Add three repository secrets** (GitHub → Settings → Secrets and variables → Actions): `ASC_KEY_ID`, `ASC_ISSUER_ID`, and `ASC_KEY_P8` with the whole `.p8` file contents. Never commit or paste the key anywhere else.

@@ -58,15 +58,15 @@ targets:
         # iCloud Drive: the library folder is visible as "Glass HTML Studio" in the Files app.
         # Change the container ID together with PRODUCT_BUNDLE_IDENTIFIER (see README).
         NSUbiquitousContainers:
-          iCloud.com.glassstudio:
+          iCloud.com.jsankr.glassstudio:
             NSUbiquitousContainerIsDocumentScopePublic: true
             NSUbiquitousContainerName: Glass HTML Studio
             NSUbiquitousContainerSupportedFolderLevels: Any
     entitlements:
       path: Config/GlassHTMLStudio.entitlements
       properties:
-        com.apple.developer.icloud-container-identifiers: [iCloud.com.glassstudio]
-        com.apple.developer.ubiquity-container-identifiers: [iCloud.com.glassstudio]
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.jsankr.glassstudio]
+        com.apple.developer.ubiquity-container-identifiers: [iCloud.com.jsankr.glassstudio]
         com.apple.developer.icloud-services: [CloudDocuments]
     settings:
       base:
