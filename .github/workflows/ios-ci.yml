@@ -91,7 +91,7 @@ jobs:
           check NSLocalNetworkUsageDescription "local network"
           check NSAppTransportSecurity:NSAllowsLocalNetworking true
           check CFBundleDocumentTypes:0:LSItemContentTypes public.html
-          check NSUbiquitousContainers "iCloud.com.jsankr.glassstudio"
+          check NSUbiquitousContainers "iCloud.com.glassstudio"
           check LSSupportsOpeningDocumentsInPlace true
           echo "Info.plist OK"
 

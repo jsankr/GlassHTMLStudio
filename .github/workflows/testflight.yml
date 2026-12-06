@@ -150,7 +150,7 @@ jobs:
           codesign -dvv "$APP" 2>&1 | grep -E "Authority=Apple Distribution" || { echo "::error::Not signed with an Apple Distribution certificate"; exit 1; }
           codesign -d --entitlements - --xml "$APP" > "$RUNNER_TEMP/ent.plist" 2>/dev/null
           plutil -p "$RUNNER_TEMP/ent.plist"
-          for want in "$TEAM_ID.com.jsankr.glassstudio" "iCloud.com.jsankr.glassstudio" "CloudDocuments"; do
+          for want in "$TEAM_ID.com.jsankr.glassstudio" "iCloud.com.glassstudio" "CloudDocuments"; do
             grep -q "$want" "$RUNNER_TEMP/ent.plist" || { echo "::error::Entitlement missing: $want"; exit 1; }
           done
           if grep -q "get-task-allow</key>[[:space:]]*<true" "$RUNNER_TEMP/ent.plist"; then echo "::error::Debug entitlement present"; exit 1; fi
