@@ -65,6 +65,16 @@ project.yml             XcodeGen spec (Info.plist + entitlements are generated i
 3. If iCloud doesn't turn on automatically, open the target's **Signing & Capabilities**, check that *iCloud → iCloud Documents* is ticked with `iCloud.com.glassstudio` selected, and press the refresh button under Containers.
 4. Build and run on your iPhone (enable Developer Mode if asked). Other people's iPhones need TestFlight or the App Store.
 
+### TestFlight without a Mac
+
+The **TestFlight** workflow (Actions tab → TestFlight → Run workflow) builds, signs and uploads the app from a GitHub Mac. One-time setup:
+
+1. **Register the app ID.** In developer.apple.com → Identifiers, add App ID `com.glassstudio` with the **iCloud** capability (CloudKit support not needed). Under Identifiers → iCloud Containers, add `iCloud.com.glassstudio` and assign it to the App ID.
+2. **Create the app.** In App Store Connect → Apps → **+** → New App: iOS, any name, bundle ID `com.glassstudio`, SKU e.g. `glassstudio`.
+3. **Create an API key.** App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → **+**, access **Admin** (needed so the build can create signing certificates). Download the `.p8` file (only possible once) and note the Key ID and Issuer ID.
+4. **Add three repository secrets** (GitHub → Settings → Secrets and variables → Actions): `ASC_KEY_ID`, `ASC_ISSUER_ID`, and `ASC_KEY_P8` with the whole `.p8` file contents. Never commit or paste the key anywhere else.
+5. Run the workflow. After Apple processes the build (usually 5–30 minutes), it appears in App Store Connect → TestFlight. Add yourself as an internal tester and install it with the TestFlight app.
+
 Run the tests with `swift test` (core) and `xcodebuild test -scheme GlassHTMLStudio -destination 'platform=iOS Simulator,name=iPhone 16'` (everything), or let the GitHub Actions workflow run both.
 
 ## Known limitations

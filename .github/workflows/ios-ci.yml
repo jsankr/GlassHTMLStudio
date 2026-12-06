@@ -66,6 +66,21 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             | tee build/xcodebuild.log | grep -E "error:|warning:|Test Case .*(passed|failed)|Executed|\*\* (TEST|BUILD)"
 
+      - name: Build Release configuration (what TestFlight receives)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project GlassHTMLStudio.xcodeproj \
+            -scheme GlassHTMLStudio \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build-release \
+            CODE_SIGNING_ALLOWED=NO \
+            | grep -E "error:|warning: .*\.swift|\*\* BUILD" || true
+          test -d build-release/Build/Products/Release-iphoneos/GlassHTMLStudio.app || { echo "::error::Release build failed"; exit 1; }
+          plutil -p build-release/Build/Products/Release-iphoneos/GlassHTMLStudio.app/Info.plist | grep -q CFBundleIcons \
+            || { echo "::error::App icon missing from Release build"; exit 1; }
+
       - name: Verify Info.plist
         run: |
           PLIST=$(find build/Build/Products -path '*GlassHTMLStudio.app/Info.plist' | head -1)
