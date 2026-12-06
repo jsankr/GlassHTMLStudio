@@ -76,7 +76,7 @@ jobs:
           check NSLocalNetworkUsageDescription "local network"
           check NSAppTransportSecurity NSAllowsLocalNetworking
           check CFBundleDocumentTypes public.html
-          check NSUbiquitousContainers iCloud.com.example.GlassHTMLStudio
+          check NSUbiquitousContainers iCloud.com.glassstudio
           check LSSupportsOpeningDocumentsInPlace true
 
       - name: Upload test results

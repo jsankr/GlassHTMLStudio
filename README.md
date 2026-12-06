@@ -61,8 +61,8 @@ project.yml             XcodeGen spec (Info.plist + entitlements are generated i
 ## Build and install on an iPhone
 
 1. On a Mac with Xcode 16 or later, install [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`) and run `xcodegen generate` in this folder.
-2. Open `GlassHTMLStudio.xcodeproj`. In **Signing & Capabilities**, choose your team and set a unique bundle identifier.
-3. **iCloud Drive** needs a paid Apple Developer account. Set the container ID in `project.yml` (`iCloud.com.example.GlassHTMLStudio`, in both `NSUbiquitousContainers` and the entitlements) to `iCloud.<your bundle id>` and run `xcodegen generate` again. With a free Apple ID, delete the `entitlements:` block from `project.yml`. The app then keeps documents on the device and says iCloud is unavailable.
+2. Open `GlassHTMLStudio.xcodeproj`. Signing is preset: team `59U2R33MN6`, bundle ID `com.glassstudio`, iCloud container `iCloud.com.glassstudio`. With automatic signing, Xcode registers the App ID and the iCloud container the first time you build to a device. If Apple says the bundle ID or container is taken, change `com.glassstudio` everywhere in `project.yml` (bundle ID, `NSUbiquitousContainers` and the entitlements) and run `xcodegen generate` again.
+3. If iCloud doesn't turn on automatically, open the target's **Signing & Capabilities**, check that *iCloud → iCloud Documents* is ticked with `iCloud.com.glassstudio` selected, and press the refresh button under Containers.
 4. Build and run on your iPhone (enable Developer Mode if asked). Other people's iPhones need TestFlight or the App Store.
 
 Run the tests with `swift test` (core) and `xcodebuild test -scheme GlassHTMLStudio -destination 'platform=iOS Simulator,name=iPhone 16'` (everything), or let the GitHub Actions workflow run both.

@@ -1,6 +1,6 @@
 name: GlassHTMLStudio
 options:
-  bundleIdPrefix: com.example
+  bundleIdPrefix: com.glassstudio
   deploymentTarget:
     iOS: '17.0'
   createIntermediateGroups: true
@@ -9,6 +9,7 @@ settings:
     SWIFT_VERSION: '5.0'
     TARGETED_DEVICE_FAMILY: '1,2'
     CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: 59U2R33MN6
     IPHONEOS_DEPLOYMENT_TARGET: '17.0'
     MARKETING_VERSION: '2.0.0'
     CURRENT_PROJECT_VERSION: '1'
@@ -55,19 +56,19 @@ targets:
         # iCloud Drive: the library folder is visible as "Glass HTML Studio" in the Files app.
         # Change the container ID together with PRODUCT_BUNDLE_IDENTIFIER (see README).
         NSUbiquitousContainers:
-          iCloud.com.example.GlassHTMLStudio:
+          iCloud.com.glassstudio:
             NSUbiquitousContainerIsDocumentScopePublic: true
             NSUbiquitousContainerName: Glass HTML Studio
             NSUbiquitousContainerSupportedFolderLevels: Any
     entitlements:
       path: Config/GlassHTMLStudio.entitlements
       properties:
-        com.apple.developer.icloud-container-identifiers: [iCloud.com.example.GlassHTMLStudio]
-        com.apple.developer.ubiquity-container-identifiers: [iCloud.com.example.GlassHTMLStudio]
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.glassstudio]
+        com.apple.developer.ubiquity-container-identifiers: [iCloud.com.glassstudio]
         com.apple.developer.icloud-services: [CloudDocuments]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.GlassHTMLStudio
+        PRODUCT_BUNDLE_IDENTIFIER: com.glassstudio
         GENERATE_INFOPLIST_FILE: NO
   GlassHTMLStudioTests:
     type: bundle.unit-test
@@ -79,7 +80,7 @@ targets:
       - target: GlassHTMLStudio
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.GlassHTMLStudioTests
+        PRODUCT_BUNDLE_IDENTIFIER: com.glassstudio.tests
         GENERATE_INFOPLIST_FILE: YES
 schemes:
   GlassHTMLStudio:
