@@ -2,7 +2,7 @@
 import Foundation
 
 /// Debug-only demo mode used to capture App Store–style screenshots in CI.
-/// Launch with `-demoScreen <name>` (e.g. `xcrun simctl launch <udid> com.glassstudio -demoScreen code`).
+/// Launch with `-demoScreen <name>` (e.g. `xcrun simctl launch <udid> com.jsankr.glassstudio -demoScreen code`).
 /// It uses a throwaway library in the temporary directory and never touches real documents.
 enum DemoScreen: String {
     case library, preview, folder, code, search, settings, documentSettings

@@ -91,7 +91,7 @@ jobs:
           check NSLocalNetworkUsageDescription "local network"
           check NSAppTransportSecurity:NSAllowsLocalNetworking true
           check CFBundleDocumentTypes:0:LSItemContentTypes public.html
-          check NSUbiquitousContainers "iCloud.com.glassstudio"
+          check NSUbiquitousContainers "iCloud.com.jsankr.glassstudio"
           check LSSupportsOpeningDocumentsInPlace true
           echo "Info.plist OK"
 
@@ -106,8 +106,8 @@ jobs:
           xcrun simctl install "$UDID" "$APP"
           mkdir -p screenshots
           for s in library preview folder code search settings documentSettings; do
-            xcrun simctl terminate "$UDID" com.glassstudio 2>/dev/null || true
-            xcrun simctl launch "$UDID" com.glassstudio -demoScreen "$s"
+            xcrun simctl terminate "$UDID" com.jsankr.glassstudio 2>/dev/null || true
+            xcrun simctl launch "$UDID" com.jsankr.glassstudio -demoScreen "$s"
             sleep 9
             xcrun simctl io "$UDID" screenshot --type=png "screenshots/$s.png"
           done
