@@ -104,6 +104,7 @@ class Listing:
                 attrs[key] = "NONE"
         # Apple adds questions over time and an unanswered one carries no type. When Apple reports the
         # expected type of an answer, use it ("no" for yes/no questions, "none" for frequency ones).
+        last = None
         for _ in range(8):
             try:
                 self.c.call("PATCH", f"/ageRatingDeclarations/{decl['id']}",
@@ -111,14 +112,15 @@ class Listing:
                 log(f"Age rating: {len(attrs)} answers set (no restricted content, no unrestricted web access)")
                 return
             except ASCError as e:
+                last = e
                 fixes = re.findall(r"attribute '(\w+)'\.? Expected an? (\w+)", str(e))
                 if not fixes:
                     break
                 for name, expected in fixes:
                     attrs[name] = False if expected.upper() == "BOOLEAN" else "NONE"
                 log(f"Age rating: corrected answer types for {', '.join(n for n, _ in fixes)}")
-                last = e
-        warn(f"Age rating not set automatically; answer it in App Information > Age Rating. {last if 'last' in locals() else ''}")
+        log(f"Age rating answers sent: {json.dumps(attrs, sort_keys=True)}")
+        warn(f"Age rating not set automatically; answer it in App Information > Age Rating. {last}")
 
     # -- version -----------------------------------------------------------------------------
 
@@ -256,7 +258,7 @@ class Listing:
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("command", choices=["apply", "submit"])
+    p.add_argument("command", choices=["apply", "submit", "age-rating"])
     p.add_argument("--metadata", default="AppStore/metadata.json")
     args = p.parse_args()
     with open(args.metadata) as f:
@@ -264,6 +266,11 @@ def main():
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     try:
         listing = Listing(meta)
+        if args.command == "age-rating":
+            infos = listing.c.call("GET", f"/apps/{listing.app_id}/appInfos")["data"]
+            for info in infos:
+                listing.age_rating(info["id"])
+            return
         listing.content_rights()
         listing.app_info()
         listing.version()
