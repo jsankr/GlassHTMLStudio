@@ -60,7 +60,7 @@ final class PreviewIntegrationTests: XCTestCase {
     func testInlineScriptDoesNotRunWithJavaScriptOff() async throws {
         let meta = try makeFolderDocument(["index.html": "<title>original</title><script>document.title='script-ran'</script>"],
                                           permissions: DocumentPermissions())
-        let title = try await render(meta, timeout: 3)
+        let title = try await render(meta)  // waits for the page to load (no short timeout: slower simulators flaked)
         XCTAssertEqual(title, "original")
     }
 

@@ -1,0 +1,29 @@
+{
+  "bundle_id": "com.jsankr.glassstudio",
+  "version": "2.0.0",
+  "build": "13",
+  "copyright": "2026 Jaisankar Ramalingam",
+  "release_type": "AFTER_APPROVAL",
+  "primary_category": "DEVELOPER_TOOLS",
+  "secondary_category": "PRODUCTIVITY",
+  "content_rights": "DOES_NOT_USE_THIRD_PARTY_CONTENT",
+  "locale": "en-US",
+  "subtitle": "HTML viewer & code editor",
+  "privacy_policy_url": "https://jsankr.github.io/GlassHTMLStudio/privacy.html",
+  "support_url": "https://jsankr.github.io/GlassHTMLStudio/support.html",
+  "marketing_url": "https://jsankr.github.io/GlassHTMLStudio/",
+  "keywords": "html,viewer,editor,css,javascript,code,web page,offline,folder,source,smart home,preview",
+  "promotional_text": "Open, preview and edit HTML files and whole project folders on iPhone and iPad. Scripts and network access stay off until you allow them.",
+  "description": "Glass HTML Studio opens HTML on your iPhone and iPad: a single page, pasted code, or a complete project folder with its CSS, JavaScript, images and fonts. Preview it, read and change the source, and see your edits straight away.\n\nBRING HTML IN\n• Open entire folders from Files or iCloud Drive; relative paths to stylesheets, scripts, images and other pages just work\n• Paste HTML straight from the clipboard\n• No limit on the number of documents\n• Keep your library on the device or in iCloud Drive, in sync across your devices and visible in the Files app\n\nWORK ON THE SOURCE\n• Source code view with HTML, CSS and JavaScript highlighting\n• Find and replace, match case, go to line, and a key row for tags and brackets\n• The preview shows unsaved edits, so you see changes before saving\n• Search in HTML: find text across every file in your library and jump to the line\n• Favorites keep the pages you open every day at the top\n\nLET A PAGE DO MORE, WHEN YOU SAY SO\nEvery document starts with JavaScript off, no network access and no reminders. You turn these on per document:\n• Local devices: let a page talk to smart home hubs, heating controllers or your router while the internet stays blocked\n• Reminders: a page can schedule notifications; tapping one opens that page\n• Advanced settings: page zoom from 50 to 300%, and whether links to websites ask first, open in your browser, or stay blocked\n\nPRIVATE BY DESIGN\nNo accounts, analytics, ads or tracking. Previews keep no cookies or website data between sessions. Websites always open outside the app, in your browser.",
+  "review": {
+    "first_name": "Jaisankar",
+    "last_name": "Ramalingam",
+    "email": "jsankr@gmail.com",
+    "phone": "+91 8754454460",
+    "notes": "Glass HTML Studio opens and edits HTML files that the user selects or pastes. No sign-in is needed.\n\nHow to try it: tap + > Paste code, paste any HTML (for example <h1>Hello</h1>), tap Create. Open the document; the Code tab shows the editor.\n\nSecurity model: JavaScript, network access and reminders are OFF for every document by default and are enabled per document by the user (slider icon in a document). The code that runs is only the HTML/JavaScript the user opened themselves; the app does not download code.\n\nLocal Network permission is requested only when a document the user has set to 'Local devices only' contacts a device on the home network (e.g. a thermostat or router page). Notifications are requested only when a document the user allowed schedules a reminder.\n\nWebsites never load inside the app; links to websites open in the user's default browser."
+  },
+  "screenshots": {
+    "APP_IPHONE_67": "AppStore/screenshots/iphone-6.9",
+    "APP_IPAD_PRO_3GEN_129": "AppStore/screenshots/ipad-13"
+  }
+}

@@ -28,6 +28,13 @@ from cryptography.x509.oid import NameOID
 API = "https://api.appstoreconnect.apple.com/v1"
 
 
+class ASCError(Exception):
+    """An App Store Connect API request failed; the message carries Apple's error details."""
+    def __init__(self, status, message):
+        super().__init__(message)
+        self.status = status
+
+
 def make_token(key_id, issuer_id, private_key_pem, now=None):
     now = int(now or time.time())
     return jwt.encode({"iss": issuer_id, "iat": now, "exp": now + 15 * 60, "aud": "appstoreconnect-v1"},
@@ -54,7 +61,8 @@ class Client:
 
     def call(self, method, path, body=None):
         data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(API + path, data=data, method=method, headers={
+        url = path if path.startswith("https://") else API + path
+        req = urllib.request.Request(url, data=data, method=method, headers={
             "Authorization": "Bearer " + make_token(self.key_id, self.issuer, self.key),
             "Content-Type": "application/json"})
         try:
@@ -68,7 +76,7 @@ class Client:
                 detail = "; ".join(f"{x.get('code')}: {x.get('title')} - {x.get('detail')}" for x in errs) or detail
             except ValueError:
                 pass
-            sys.exit(f"::error::App Store Connect {method} {path.split('?')[0]} failed ({e.code}): {detail}")
+            raise ASCError(e.code, f"App Store Connect {method} {path.split('?')[0]} failed ({e.code}): {detail}")
 
 
 def setup(args):
@@ -135,7 +143,10 @@ def main():
     c = sub.add_parser("cleanup")
     c.add_argument("--state", required=True)
     args = p.parse_args()
-    {"setup": setup, "cleanup": cleanup}[args.cmd](args)
+    try:
+        {"setup": setup, "cleanup": cleanup}[args.cmd](args)
+    except ASCError as e:
+        sys.exit(f"::error::{e}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,50 @@
+name: App Store listing
+
+# Applies AppStore/metadata.json and AppStore/screenshots to App Store Connect, attaches the build,
+# and (only when "submit" is chosen) submits the version for App Review.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "apply = update the listing only; submit = update and submit for review"
+        type: choice
+        options: [apply, submit]
+        default: apply
+
+permissions:
+  contents: read
+
+concurrency:
+  group: appstore-listing
+  cancel-in-progress: false
+
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write API key
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          KEY_DIR="$RUNNER_TEMP/asc"
+          mkdir -p "$KEY_DIR" && chmod 700 "$KEY_DIR"
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY_DIR/AuthKey_$ASC_KEY_ID.p8"
+          chmod 600 "$KEY_DIR/AuthKey_$ASC_KEY_ID.p8"
+          echo "ASC_KEY_PATH=$KEY_DIR/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+
+      - name: Apply listing${{ inputs.action == 'submit' && ' and submit for review' || '' }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ACTION: ${{ inputs.action }}
+        run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 -I scripts/asc_listing.py "$ACTION"
+
+      - name: Remove API key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"

@@ -39,11 +39,16 @@ jobs:
           rs=[r for r in json.load(sys.stdin)["runtimes"] if r.get("platform")=="iOS" and r.get("isAvailable")]
           rs.sort(key=lambda r:[int(x) for x in r["version"].split(".")])
           print(rs[-1]["identifier"])')
-          pick_type() {  # newest device type whose name matches $1
+          pick_type() {  # newest device type whose name matches $1: highest number in the name wins
             xcrun simctl list devicetypes -j | python3 -c '
           import json,re,sys
           pat=re.compile(sys.argv[1])
           ts=[t for t in json.load(sys.stdin)["devicetypes"] if pat.search(t["name"])]
+          def rank(t):
+              nums=[int(n) for n in re.findall(r"\d+", t["name"])]
+              return (nums, t["name"])
+          ts.sort(key=rank)
+          print("\n".join(t["name"] for t in ts), file=sys.stderr)
           print(ts[-1]["identifier"] if ts else "")' "$1"
           }
           capture() {  # $1 folder, $2 device-type regex, $3 expected WxH
