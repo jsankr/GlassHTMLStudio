@@ -61,10 +61,9 @@ jobs:
           grep -q "BEGIN PRIVATE KEY" "$KEY_DIR/AuthKey_$ASC_KEY_ID.p8" || { echo "::error::ASC_KEY_P8 must be the full .p8 file contents"; exit 1; }
           echo "ASC_KEY_PATH=$KEY_DIR/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
 
-      - name: Archive (signed, Release)
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      # The archive is built unsigned: signing it here would need a development profile, and that
+      # requires a registered device. App Store signing (below) needs no device.
+      - name: Archive (Release, unsigned)
         run: |
           set -o pipefail
           xcodebuild archive \
@@ -73,18 +72,22 @@ jobs:
             -configuration Release \
             -destination "generic/platform=iOS" \
             -archivePath "$RUNNER_TEMP/GlassHTMLStudio.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$TEAM_ID" \
-            CODE_SIGN_STYLE=Automatic \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
-            | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|warning: .*(sign|provision|entitlement)|\*\* ARCHIVE"
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|\*\* ARCHIVE"
 
-      - name: Upload to TestFlight
+      # Export re-signs with the entitlements already on the binary, so put the app's own
+      # entitlements (iCloud container) on it with a temporary ad-hoc signature.
+      - name: Attach entitlements
+        run: |
+          APP="$RUNNER_TEMP/GlassHTMLStudio.xcarchive/Products/Applications/GlassHTMLStudio.app"
+          test -d "$APP" || { echo "::error::Archive has no app"; exit 1; }
+          cat Config/GlassHTMLStudio.entitlements
+          codesign --force --sign - --timestamp=none --entitlements Config/GlassHTMLStudio.entitlements "$APP"
+
+      - name: Export signed IPA (App Store distribution)
         env:
-          NOTES: ${{ inputs.notes }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
@@ -94,7 +97,7 @@ jobs:
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
+            <key>destination</key><string>export</string>
             <key>teamID</key><string>$TEAM_ID</string>
             <key>signingStyle</key><string>automatic</string>
             <key>manageAppVersionAndBuildNumber</key><false/>
@@ -109,8 +112,35 @@ jobs:
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            | tee "$RUNNER_TEMP/export.log" | grep -E "error|Upload|uploaded|\*\* EXPORT"
-          echo "### Uploaded build $BUILD_NUMBER (version $(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$RUNNER_TEMP/GlassHTMLStudio.xcarchive/Info.plist"))" >> "$GITHUB_STEP_SUMMARY"
+            | tee "$RUNNER_TEMP/export.log" | grep -E "error|\*\* EXPORT"
+          ls -la "$RUNNER_TEMP/export"
+
+      # Never upload a build that lost its signature or iCloud entitlement.
+      - name: Verify signature and entitlements
+        run: |
+          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)
+          rm -rf "$RUNNER_TEMP/check" && mkdir "$RUNNER_TEMP/check" && unzip -q "$IPA" -d "$RUNNER_TEMP/check"
+          APP=$(ls -d "$RUNNER_TEMP"/check/Payload/*.app)
+          codesign --verify --deep --strict "$APP"
+          codesign -dvv "$APP" 2>&1 | grep -E "Authority=Apple Distribution" || { echo "::error::Not signed with an Apple Distribution certificate"; exit 1; }
+          codesign -d --entitlements - --xml "$APP" > "$RUNNER_TEMP/ent.plist" 2>/dev/null
+          plutil -p "$RUNNER_TEMP/ent.plist"
+          for want in "$TEAM_ID.com.jsankr.glassstudio" "iCloud.com.jsankr.glassstudio" "CloudDocuments"; do
+            grep -q "$want" "$RUNNER_TEMP/ent.plist" || { echo "::error::Entitlement missing: $want"; exit 1; }
+          done
+          if grep -q "get-task-allow</key>[[:space:]]*<true" "$RUNNER_TEMP/ent.plist"; then echo "::error::Debug entitlement present"; exit 1; fi
+          echo "IPA=$IPA" >> "$GITHUB_ENV"
+
+      - name: Upload to TestFlight
+        env:
+          NOTES: ${{ inputs.notes }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          export API_PRIVATE_KEYS_DIR="$(dirname "$ASC_KEY_PATH")"
+          xcrun altool --upload-app --type ios --file "$IPA" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" --output-format normal 2>&1 | tee "$RUNNER_TEMP/upload.log"
+          grep -qiE "No errors uploading|UPLOAD SUCCEEDED" "$RUNNER_TEMP/upload.log" || { echo "::error::Upload failed"; exit 1; }
+          echo "### Uploaded build $BUILD_NUMBER to App Store Connect" >> "$GITHUB_STEP_SUMMARY"
           echo "It appears in TestFlight after Apple finishes processing (usually 5-30 minutes)." >> "$GITHUB_STEP_SUMMARY"
           if [ -n "$NOTES" ]; then printf 'Notes: %s\n' "$NOTES" >> "$GITHUB_STEP_SUMMARY"; fi
 
@@ -126,4 +156,5 @@ jobs:
           path: |
             ${{ runner.temp }}/archive.log
             ${{ runner.temp }}/export.log
+            ${{ runner.temp }}/upload.log
           if-no-files-found: ignore
