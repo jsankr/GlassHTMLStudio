@@ -10,6 +10,7 @@ struct LibraryView: View {
     @State private var showImporter = false
     @State private var showPaste = false
     @State private var showSearch = false
+    @State private var searchQuery = ""
     @State private var showSettings = false
     @State private var showNew = false
     @State private var newName = ""
@@ -61,7 +62,14 @@ struct LibraryView: View {
             }
         }
         .sheet(isPresented: $showPaste) { PasteCodeView() }
-        .sheet(isPresented: $showSearch) { SearchScreen() }
+        .sheet(isPresented: $showSearch) { SearchScreen(initialQuery: searchQuery) }
+        .onChange(of: library.requestedSheet, initial: true) { _, sheet in
+            switch sheet {
+            case .search(let q): searchQuery = q; showSearch = true; library.requestedSheet = nil
+            case .settings: showSettings = true; library.requestedSheet = nil
+            default: break   // .documentSettings is handled by the open document
+            }
+        }
         .sheet(isPresented: $showSettings) { SettingsScreen() }
         .alert("New document", isPresented: $showNew) {
             TextField("Name", text: $newName)
@@ -93,7 +101,7 @@ struct LibraryView: View {
             Button { showSettings = true } label: { Image(systemName: "gearshape") }.accessibilityLabel("Settings")
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
-            Button { showSearch = true } label: { Image(systemName: "text.magnifyingglass") }.accessibilityLabel("Search in HTML")
+            Button { searchQuery = ""; showSearch = true } label: { Image(systemName: "text.magnifyingglass") }.accessibilityLabel("Search in HTML")
             addMenu
         }
     }
@@ -226,9 +234,11 @@ struct PasteCodeView: View {
 struct SearchScreen: View {
     @EnvironmentObject private var library: LibraryModel
     @Environment(\.dismiss) private var dismiss
-    @State private var query = ""
+    @State private var query: String
     @State private var caseSensitive = false
     @State private var hits: [SearchHit] = []
+
+    init(initialQuery: String = "") { _query = State(initialValue: initialQuery) }
     @State private var searching = false
 
     private var grouped: [(UUID, String, [SearchHit])] {
@@ -294,6 +304,6 @@ struct SearchScreen: View {
     private func open(_ hit: SearchHit) {
         dismiss()
         library.openDocument(hit.documentID, jump: EditorJump(documentID: hit.documentID, file: hit.file,
-                                                               range: NSRange(location: hit.location, length: hit.length)))
+                                                               range: NSRange(location: hit.location, length: hit.length), query: query))
     }
 }

@@ -70,14 +70,40 @@ jobs:
         run: |
           PLIST=$(find build/Build/Products -path '*GlassHTMLStudio.app/Info.plist' | head -1)
           plutil -p "$PLIST"
-          check() { plutil -extract "$1" json -o - "$PLIST" | grep -q "$2" || { echo "::error::$1 missing or wrong"; exit 1; }; }
+          check() { /usr/libexec/PlistBuddy -c "Print :$1" "$PLIST" | grep -q "$2" || { echo "::error::$1 missing or wrong"; exit 1; }; }
           check CFBundleDisplayName "Glass HTML Studio"
           check LSApplicationQueriesSchemes googlechromes
           check NSLocalNetworkUsageDescription "local network"
-          check NSAppTransportSecurity NSAllowsLocalNetworking
-          check CFBundleDocumentTypes public.html
-          check NSUbiquitousContainers iCloud.com.glassstudio
+          check NSAppTransportSecurity:NSAllowsLocalNetworking true
+          check CFBundleDocumentTypes:0:LSItemContentTypes public.html
+          check NSUbiquitousContainers "iCloud.com.glassstudio"
           check LSSupportsOpeningDocumentsInPlace true
+          echo "Info.plist OK"
+
+      - name: Capture screenshots (debug demo mode)
+        run: |
+          UDID=${{ steps.sim.outputs.udid }}
+          APP=$(find build/Build/Products -path '*-iphonesimulator/GlassHTMLStudio.app' -maxdepth 3 | head -1)
+          xcrun simctl boot "$UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl ui "$UDID" appearance dark
+          xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiBars 3 --cellularBars 4 --batteryState charged --batteryLevel 100
+          xcrun simctl install "$UDID" "$APP"
+          mkdir -p screenshots
+          for s in library preview folder code search settings documentSettings; do
+            xcrun simctl terminate "$UDID" com.glassstudio 2>/dev/null || true
+            xcrun simctl launch "$UDID" com.glassstudio -demoScreen "$s"
+            sleep 9
+            xcrun simctl io "$UDID" screenshot --type=png "screenshots/$s.png"
+          done
+          ls -la screenshots
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots/
 
       - name: Upload test results
         if: always()

@@ -6,6 +6,13 @@ struct EditorJump: Equatable {
     let documentID: UUID
     let file: String
     let range: NSRange
+    /// When set, the editor opens its find bar with this text so every match is highlighted.
+    var query: String? = nil
+}
+
+/// A sheet another part of the app asks to show (e.g. demo mode, deep links).
+enum AppSheet: Equatable {
+    case search(String), settings, documentSettings
 }
 
 /// App-wide state: the document library, settings, storage location and navigation.
@@ -21,6 +28,7 @@ final class LibraryModel: ObservableObject {
     }
     @Published var path: [UUID] = []
     @Published var pendingJump: EditorJump?
+    @Published var requestedSheet: AppSheet?
     @Published var errorMessage: String?
     @Published var notice: String?
     @Published private(set) var iCloudAvailable = false
@@ -40,6 +48,14 @@ final class LibraryModel: ObservableObject {
 
     init(settings: AppSettings = .load(), root: URL? = nil) {
         self.settings = settings
+        #if DEBUG
+        if root == nil, let screen = DemoContent.requestedScreen {
+            self.settings = AppSettings()
+            openStore(at: DemoContent.makeLibrary(), location: .onDevice)
+            DemoContent.apply(screen, to: self)
+            return
+        }
+        #endif
         if let root {
             // Fixed root, used by tests and previews.
             openStore(at: root, location: .onDevice)

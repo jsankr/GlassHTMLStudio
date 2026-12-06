@@ -76,7 +76,10 @@ struct DocumentScreen: View {
         .task(id: documentID) { await open() }
         .onDisappear { saveAll() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { saveAll() } }
-        .onChange(of: library.pendingJump) { _, jump in if let jump, jump.documentID == documentID { applyJump(jump) } }
+        .onChange(of: library.pendingJump) { _, jump in if let jump, jump.documentID == documentID, meta != nil { applyJump(jump) } }
+        .onChange(of: library.requestedSheet, initial: true) { _, sheet in
+            if sheet == .documentSettings { library.requestedSheet = nil; showSettings = true }
+        }
     }
 
     @ViewBuilder
@@ -391,6 +394,13 @@ struct DocumentScreen: View {
         if jump.file != currentFile {
             if text != savedText { stashedEdits[currentFile] = text }
             loadFile(jump.file)
+        }
+        if let q = jump.query, !q.isEmpty {
+            query = q
+            caseSensitive = false
+            showFind = true
+            recomputeMatches(keepIndex: false)
+            currentMatch = matches.firstIndex(of: jump.range) ?? currentMatch
         }
         jumpRange = jump.range
         jumpToken = UUID()
