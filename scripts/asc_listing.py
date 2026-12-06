@@ -34,7 +34,7 @@ AGE_BOOL_FALSE = {"gambling", "unrestrictedWebAccess", "lootBox", "messagingAndC
                   "ageAssurance", "userGeneratedContent", "advertising", "healthOrWellnessTopics",
                   "datingAndRelationships"}
 AGE_SKIP = {"kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride",
-            "developerAgeRatingInfoUrl", "seventeenPlus"}
+            "developerAgeRatingInfoUrl", "seventeenPlus", "gracRatingClassificationNumber"}
 
 
 def log(msg):
