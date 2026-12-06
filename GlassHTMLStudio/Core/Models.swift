@@ -106,7 +106,7 @@ enum ExternalLinkBehavior: String, Codable, CaseIterable, Identifiable {
 enum StorageLocation: String, Codable, CaseIterable, Identifiable {
     case onDevice, iCloud
     var id: String { rawValue }
-    var title: String { self == .onDevice ? "On this iPhone/iPad" : "iCloud Drive" }
+    var title: String { self == .onDevice ? "On this device" : "iCloud Drive" }
 }
 
 /// App-wide settings ("Advanced Settings").

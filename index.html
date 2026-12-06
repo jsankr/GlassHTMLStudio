@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glass HTML Studio — open, preview and edit HTML on iPhone and iPad</title>
+  <meta name="description" content="An iPhone and iPad app that opens single HTML files or whole project folders, previews them privately and lets you edit the source. Scripts and network access stay off until you allow them.">
+  <meta property="og:title" content="Glass HTML Studio">
+  <meta property="og:description" content="Open, preview and edit HTML on iPhone and iPad. Local, private, no tracking.">
+  <meta property="og:image" content="https://jsankr.github.io/GlassHTMLStudio/site/screenshots/preview-og.jpg">
+  <meta name="theme-color" content="#0d2530">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --deep: #0d2530;      /* page base, the app's gradient start */
+      --sea: #17444f;       /* raised surfaces */
+      --glass: rgba(214, 245, 240, 0.07);
+      --line: rgba(214, 245, 240, 0.14);
+      --text: #e9f5f2;
+      --muted: #9dbdb8;
+      --mint: #6ee7c8;      /* actions, the app's tint */
+      --amber: #ffb547;     /* permissions only, as in the app */
+      --radius-lg: 28px;
+      --radius-sm: 12px;
+      --measure: 34rem;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; background: var(--deep); }
+    body {
+      margin: 0;
+      font-family: "Bricolage Grotesque", system-ui, sans-serif;
+      font-optical-sizing: auto;
+      font-size: 1.0625rem;
+      line-height: 1.55;
+      color: var(--text);
+      background:
+        radial-gradient(60rem 40rem at 85% -10%, rgba(110, 231, 200, 0.16), transparent 60%),
+        linear-gradient(180deg, var(--deep) 0%, #123a44 40%, #0f303a 75%, var(--deep) 100%);
+      background-repeat: no-repeat;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--mint); text-underline-offset: 3px; }
+    a:focus-visible, button:focus-visible, .shots:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; border-radius: 6px; }
+    code, pre { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    .wrap { width: min(72rem, 100% - 3rem); margin-inline: auto; }
+
+    /* Top bar */
+    .bar { display: flex; align-items: center; justify-content: space-between; padding-block: 1.4rem; }
+    .brand { display: flex; align-items: center; gap: .6rem; font-weight: 700; color: var(--text); text-decoration: none; }
+    .brand svg { width: 28px; height: 28px; }
+    .bar nav { display: flex; gap: 1.4rem; font-size: .95rem; }
+    .bar nav a { color: var(--muted); text-decoration: none; }
+    .bar nav a:hover { color: var(--text); }
+
+    /* Hero: the headline is set like the source of the page it describes */
+    .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 3rem; align-items: center; padding-block: 3rem 5rem; }
+    .tagged { position: relative; margin: 0; }
+    .tagged .tag { display: block; font-family: "JetBrains Mono", monospace; font-size: clamp(1rem, 1.6vw, 1.25rem); font-weight: 600; color: var(--mint); opacity: .55; }
+    .tagged h1 {
+      margin: .35rem 0 .45rem 1.6rem;
+      font-size: clamp(2.6rem, 6.2vw, 5rem);
+      line-height: .98;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      font-variation-settings: "opsz" 96;
+    }
+    .lede { max-width: var(--measure); color: var(--muted); font-size: 1.15rem; margin: 1.6rem 0 2rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; }
+    .btn { display: inline-flex; align-items: center; gap: .5rem; padding: .85rem 1.3rem; border-radius: 999px; font-weight: 700; text-decoration: none; }
+    .btn.primary { background: var(--mint); color: #06302a; }
+    .btn.primary:hover { background: #8ff0d6; }
+    .btn.quiet { color: var(--text); border: 1px solid var(--line); }
+    .btn.quiet:hover { background: var(--glass); }
+    .note { margin-top: 1.1rem; font-size: .9rem; color: var(--muted); }
+
+    .phones { position: relative; height: min(42rem, 120vw); }
+    .phone {
+      position: absolute; width: 56%; aspect-ratio: 1206 / 2622; border-radius: 13% / 6%;
+      padding: 2.4%; background: #061217; box-shadow: 0 30px 80px rgba(0, 0, 0, .45), inset 0 0 0 1.5px rgba(255,255,255,.12);
+    }
+    .phone img { width: 100%; height: 100%; object-fit: cover; border-radius: 11% / 5.1%; display: block; background: var(--sea); }
+    .phone.back { right: 2%; top: 0; transform: rotate(5deg); }
+    .phone.front { left: 4%; top: 7%; }
+    @media (prefers-reduced-motion: no-preference) {
+      .phone.front { animation: rise .9s cubic-bezier(.2, .8, .2, 1) both; }
+      .phone.back { animation: rise-tilt 1.1s .15s cubic-bezier(.2, .8, .2, 1) both; }
+      @keyframes rise { from { opacity: 0; transform: translateY(40px); } }
+      @keyframes rise-tilt { from { opacity: 0; transform: translateY(60px) rotate(9deg); } }
+    }
+
+    /* Section heads */
+    section { padding-block: 4.5rem; }
+    h2 { font-size: clamp(1.9rem, 3.6vw, 2.8rem); line-height: 1.05; letter-spacing: -0.025em; margin: 0 0 .8rem; font-weight: 800; }
+    .intro { max-width: var(--measure); color: var(--muted); margin: 0 0 2.4rem; }
+
+    /* Screenshot strip */
+    .shots { display: flex; gap: 1.6rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: .5rem 0 1.5rem; scrollbar-color: var(--sea) transparent; }
+    .shots figure { flex: 0 0 min(15.5rem, 62vw); margin: 0; scroll-snap-align: start; }
+    .shots .phone { position: static; width: 100%; transform: none; box-shadow: 0 18px 40px rgba(0,0,0,.35), inset 0 0 0 1.5px rgba(255,255,255,.1); }
+    .shots figcaption { margin-top: .9rem; font-size: .95rem; color: var(--muted); }
+    .shots figcaption b { display: block; color: var(--text); font-weight: 700; }
+
+    /* Feature groups: three jobs, not ten cards */
+    .groups { display: grid; gap: 3.5rem; }
+    .group { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--line); }
+    .group h3 { font-size: 1.55rem; line-height: 1.15; letter-spacing: -0.015em; margin: 0; font-weight: 700; }
+    .group > div > p { color: var(--muted); margin: .6rem 0 0; max-width: 22rem; }
+    .group ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.8rem 2.2rem; }
+    .group li { display: grid; grid-template-columns: 2.4rem 1fr; gap: .2rem .9rem; }
+    .group li svg { grid-row: span 2; width: 2.4rem; height: 2.4rem; padding: .5rem; border-radius: var(--radius-sm); background: var(--glass); stroke: var(--mint); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .group.gated li svg { stroke: var(--amber); }
+    .group li strong { font-size: 1.08rem; }
+    .group li span { color: var(--muted); font-size: .97rem; }
+
+    /* Permissions: a faithful rendering of the per-document settings */
+    .perm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3.5rem; align-items: center; }
+    .sheet { background: rgba(6, 22, 28, .6); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 1.4rem; backdrop-filter: blur(12px); }
+    .sheet h4 { margin: 0 0 1rem; text-align: center; font-size: 1rem; }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: .85rem 1rem; background: var(--glass); }
+    .row + .row { border-top: 1px solid var(--line); }
+    .rows { border-radius: var(--radius-sm); overflow: hidden; margin-bottom: 1.1rem; }
+    .label-sm { font-size: .85rem; color: var(--muted); margin: 0 0 .4rem .4rem; }
+    .switch { width: 51px; height: 31px; border-radius: 99px; background: rgba(255,255,255,.18); position: relative; flex: none; }
+    .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; }
+    .switch.on { background: var(--amber); }
+    .switch.on::after { left: 22px; }
+    .check { color: var(--amber); font-weight: 800; }
+    .perm ol { margin: 0; padding-left: 1.2rem; color: var(--muted); }
+    .perm ol li { margin-bottom: .8rem; }
+    .perm ol strong { color: var(--text); }
+
+    /* Code */
+    pre { margin: 0; padding: 1.4rem 1.5rem; background: rgba(4, 16, 20, .7); border: 1px solid var(--line); border-radius: var(--radius-sm); overflow-x: auto; font-size: .88rem; line-height: 1.65; color: #cfe6e1; }
+    pre .c { color: #6f8f8a; } pre .k { color: #c9a7ff; } pre .s { color: #8fe3a6; } pre .f { color: var(--mint); }
+    .api { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 3rem; align-items: start; }
+
+    /* Build steps are a real sequence, so they are numbered */
+    .steps { counter-reset: step; list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.6rem; }
+    .steps li { counter-increment: step; padding-top: 1rem; border-top: 2px solid var(--mint); }
+    .steps li::before { content: counter(step); display: block; font-weight: 800; font-size: 2rem; line-height: 1; margin-bottom: .6rem; color: var(--mint); }
+    .steps strong { display: block; margin-bottom: .3rem; }
+    .steps span { color: var(--muted); font-size: .97rem; }
+    .steps code { overflow-wrap: anywhere; font-size: .85em; background: var(--glass); padding: .1em .35em; border-radius: 5px; color: var(--text); }
+
+    footer { padding-block: 3rem 4rem; border-top: 1px solid var(--line); margin-top: 2rem; display: flex; flex-wrap: wrap; gap: 1rem 2rem; justify-content: space-between; color: var(--muted); font-size: .95rem; }
+    footer p { margin: 0; }
+    footer .motto { color: var(--text); font-weight: 700; }
+
+    @media (max-width: 900px) {
+      .hero, .perm, .api, .group { grid-template-columns: 1fr; }
+      .hero { padding-top: 1.5rem; gap: 2rem; }
+      .phones { height: 34rem; max-width: 26rem; }
+      .steps { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 560px) {
+      .bar nav { display: none; }
+      .group ul, .steps { grid-template-columns: 1fr; }
+      .tagged h1 { margin-left: .8rem; }
+      .phones { height: 28rem; }
+      section { padding-block: 3.2rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="wrap bar">
+    <a class="brand" href="#">
+      <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="8" fill="#17444f" stroke="#6ee7c8" stroke-width="1.5"/><path d="M10 9 6 14l4 5M18 9l4 5-4 5M15.5 8l-3 12" fill="none" stroke="#6ee7c8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Glass HTML Studio
+    </a>
+    <nav aria-label="Sections">
+      <a href="#screens">Screens</a>
+      <a href="#features">Features</a>
+      <a href="#permissions">Permissions</a>
+      <a href="#build">Build it</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <div>
+        <div class="tagged">
+          <span class="tag" aria-hidden="true">&lt;h1&gt;</span>
+          <h1>Open, preview and edit HTML on iPhone and&nbsp;iPad.</h1>
+          <span class="tag" aria-hidden="true">&lt;/h1&gt;</span>
+        </div>
+        <p class="lede">Glass HTML Studio opens a single page or a whole project folder, shows it in a private preview and lets you change the source. Scripts and network access stay off until you turn them on, one document at a time.</p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/jsankr/GlassHTMLStudio">View the source on GitHub</a>
+          <a class="btn quiet" href="#build">Build it in Xcode</a>
+        </div>
+        <p class="note">Not on the App Store yet. Build it from source with Xcode, or share it through TestFlight.</p>
+      </div>
+      <div class="phones">
+        <div class="phone back"><img src="site/screenshots/code.webp" alt="Source view of app.js with localFetch highlighted by find" width="750" height="1631"></div>
+        <div class="phone front"><img src="site/screenshots/preview.webp" alt="Preview of a weather dashboard page" width="750" height="1631"></div>
+      </div>
+    </div>
+
+    <section id="screens" aria-labelledby="screens-h">
+      <div class="wrap">
+        <h2 id="screens-h">What it looks like</h2>
+        <p class="intro">Captured from the app running on the iOS Simulator with sample documents. Scroll sideways for more.</p>
+        <div class="shots" tabindex="0" aria-label="Screenshots, scrollable">
+          <figure><div class="phone"><img src="site/screenshots/library.webp" alt="Library with favorites at the top" loading="lazy" width="750" height="1631"></div>
+            <figcaption><b>Library</b>Favorites first, then every document. No limit on how many.</figcaption></figure>
+          <figure><div class="phone"><img src="site/screenshots/preview.webp" alt="Weather dashboard rendered in the preview" loading="lazy" width="750" height="1631"></div>
+            <figcaption><b>Preview</b>Pages render in WebKit, offline unless you allow more.</figcaption></figure>
+          <figure><div class="phone"><img src="site/screenshots/folder.webp" alt="Portfolio site opened from a folder with its stylesheet applied" loading="lazy" width="750" height="1631"></div>
+            <figcaption><b>Folder project</b>CSS, images and linked pages load with their relative paths.</figcaption></figure>
+          <figure><div class="phone"><img src="site/screenshots/code.webp" alt="Code editor with syntax colors and find results" loading="lazy" width="750" height="1631"></div>
+            <figcaption><b>Source view</b>Syntax colors, find and replace, go to line, a key row for tags.</figcaption></figure>
+          <figure><div class="phone"><img src="site/screenshots/search.webp" alt="Search results grouped by document" loading="lazy" width="750" height="1631"></div>
+            <figcaption><b>Search in HTML</b>Every match across the library, with the line it is on.</figcaption></figure>
+          <figure><div class="phone"><img src="site/screenshots/documentSettings.webp" alt="Document settings with JavaScript, network and reminders" loading="lazy" width="750" height="1631"></div>
+            <figcaption><b>Document settings</b>JavaScript, network and reminders, set per document.</figcaption></figure>
+          <figure><div class="phone"><img src="site/screenshots/settings.webp" alt="App settings with storage, zoom and external links" loading="lazy" width="750" height="1631"></div>
+            <figcaption><b>Settings</b>iCloud Drive, page zoom and what external links do.</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" aria-labelledby="features-h">
+      <div class="wrap">
+        <h2 id="features-h">What you can do with it</h2>
+        <p class="intro">Ten features, grouped by what you are doing at the time.</p>
+        <div class="groups">
+          <div class="group">
+            <div><h3>Bring HTML in</h3><p>From Files, iCloud Drive, another app or the clipboard.</p></div>
+            <ul>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                <strong>Open entire folders</strong><span>A complete project with CSS, JavaScript, images, fonts and other pages.</span></li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M9 4V3h6v1M10 10h4M10 14h4"/></svg>
+                <strong>Paste code</strong><span>HTML straight from the clipboard, named after its &lt;title&gt;.</span></li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9a3 3 0 1 0 0 6c3 0 7-6 10-6a3 3 0 1 1 0 6c-3 0-7-6-10-6z"/></svg>
+                <strong>Unlimited files</strong><span>No five-file limit. Import several at once.</span></li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.6-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/></svg>
+                <strong>iCloud Drive</strong><span>Your files on every device, and visible in the Files app.</span></li>
+            </ul>
+          </div>
+          <div class="group">
+            <div><h3>Work on the source</h3><p>Read it, find things in it, change it, and see the result straight away.</p></div>
+            <ul>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>
+                <strong>Source code view</strong><span>Syntax colors, find and replace, go to line. The preview shows unsaved edits.</span></li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>
+                <strong>Search in HTML</strong><span>Find text in every file in the library, then jump to the line.</span></li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/></svg>
+                <strong>Favorites</strong><span>Star the pages you open every day; they stay at the top.</span></li>
+            </ul>
+          </div>
+          <div class="group gated">
+            <div><h3>Let a page do more, when you say so</h3><p>Each of these needs your permission for that document.</p></div>
+            <ul>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7M5 10v10h14V10M10 20v-5h4v5"/></svg>
+                <strong>Local devices</strong><span>Talk to smart home hubs, heating controllers and routers while the internet stays blocked.</span></li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg>
+                <strong>Notifications</strong><span>A page can schedule reminders. Tapping one opens that page.</span></li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+                <strong>Advanced settings</strong><span>Page zoom from 50 to 300%, and whether external links ask, open or stay blocked.</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="permissions" aria-labelledby="perm-h">
+      <div class="wrap perm">
+        <div>
+          <h2 id="perm-h">Nothing runs until you allow it</h2>
+          <p class="intro">Every new document starts with JavaScript off, no network and no reminders. You change that per document, so a page you trust doesn't open the door for one you don't.</p>
+          <ol>
+            <li><strong>Offline</strong> blocks every remote request before the page loads. If the filter can't be set up, the preview doesn't load at all.</li>
+            <li><strong>Local devices only</strong> allows private network addresses such as 192.168.x.x and .local names, and nothing on the internet.</li>
+            <li><strong>Internet</strong> lets the page reach any server. Use it for documents you wrote or trust.</li>
+          </ol>
+          <p class="note">No accounts, analytics or tracking. Previews keep no cookies or storage between sessions.</p>
+        </div>
+        <div class="sheet" role="img" aria-label="Document settings: JavaScript on, network set to local devices only, reminders on">
+          <h4>Document Settings</h4>
+          <p class="label-sm">Scripts</p>
+          <div class="rows"><div class="row">Allow JavaScript <span class="switch on"></span></div></div>
+          <p class="label-sm">Network</p>
+          <div class="rows">
+            <div class="row">Offline <span></span></div>
+            <div class="row">Local devices only <span class="check">✓</span></div>
+            <div class="row">Internet <span></span></div>
+          </div>
+          <p class="label-sm">Notifications</p>
+          <div class="rows"><div class="row">Allow reminders <span class="switch on"></span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="api-h">
+      <div class="wrap api">
+        <div>
+          <h2 id="api-h">A small API for your own pages</h2>
+          <p class="intro">With JavaScript on, pages get <code>window.GlassStudio</code>. Every call is checked against that document's permissions.</p>
+          <p class="intro"><code>localFetch</code> reaches devices that don't send CORS headers, which is why a page's own <code>fetch()</code> to a thermostat usually fails. It only accepts local addresses and won't follow a redirect to the internet.</p>
+        </div>
+<pre><code><span class="c">// Network: "Local devices only"</span>
+<span class="k">const</span> r = <span class="k">await</span> GlassStudio.<span class="f">localFetch</span>(
+  <span class="s">'http://192.168.1.40/api/temperature'</span>
+);
+temp.textContent = JSON.parse(r.body).temperature;
+
+<span class="c">// Reminders allowed</span>
+<span class="k">await</span> GlassStudio.<span class="f">scheduleReminder</span>({
+  id: <span class="s">'boiler'</span>,
+  title: <span class="s">'Check the boiler'</span>,
+  delaySeconds: 3600,
+  repeats: <span class="s">'weekly'</span>
+});
+
+<span class="k">await</span> GlassStudio.<span class="f">listReminders</span>();
+<span class="k">await</span> GlassStudio.<span class="f">cancelReminder</span>(<span class="s">'boiler'</span>);</code></pre>
+      </div>
+    </section>
+
+    <section id="build" aria-labelledby="build-h">
+      <div class="wrap">
+        <h2 id="build-h">Build it yourself</h2>
+        <p class="intro">You need a Mac with Xcode 16 and an Apple Developer account for iCloud Drive.</p>
+        <ol class="steps">
+          <li><strong>Get the code</strong><span><code>git clone https://github.com/jsankr/GlassHTMLStudio</code></span></li>
+          <li><strong>Generate the project</strong><span><code>brew install xcodegen</code>, then <code>xcodegen generate</code></span></li>
+          <li><strong>Sign and run</strong><span>Open the project, pick your team and a bundle ID, and run it on your iPhone.</span></li>
+          <li><strong>Share it</strong><span>Archive and upload to TestFlight to install it on other devices.</span></li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p class="motto">Local. Private. No tracking.</p>
+    <p><a href="https://github.com/jsankr/GlassHTMLStudio">Source on GitHub</a> &nbsp; <a href="https://github.com/jsankr/GlassHTMLStudio#readme">Documentation</a></p>
+  </footer>
+</body>
+</html>
