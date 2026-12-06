@@ -153,7 +153,7 @@ struct DocumentScreen: View {
                 Button("Open in Chrome") { UIApplication.shared.open(chrome) }
             }
             if link.canOpenInPreview {
-                Button("Open in preview") { approvedURL = link.url; approvedToken = UUID() }
+                Button("Open device page in preview") { approvedURL = link.url; approvedToken = UUID() }
             }
             Button("Copy link") { UIPasteboard.general.url = link.url }
             Button("Cancel", role: .cancel) {}

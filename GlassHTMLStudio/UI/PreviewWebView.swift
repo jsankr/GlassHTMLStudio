@@ -155,7 +155,7 @@ struct PreviewWebView: UIViewRepresentable {
                 return isMainFrame && scheme == "data" ? .cancel : .allow
             case "http", "https":
                 if !isMainFrame { return .allow }   // iframes: the content rules decide
-                if let host = url.host?.lowercased(), approvedHosts.contains(host), networkAllows(url) { return .allow }
+                if let host = url.host?.lowercased(), approvedHosts.contains(host), canOpenInPreview(url) { return .allow }
                 return handleExternal(url, userInitiated: navigationAction.navigationType == .linkActivated
                                       || navigationAction.navigationType == .formSubmitted)
             case "mailto", "tel", "sms", "facetime", "maps":
@@ -168,22 +168,17 @@ struct PreviewWebView: UIViewRepresentable {
 
         private func handleExternal(_ url: URL, userInitiated: Bool) -> WKNavigationActionPolicy {
             let web = ["http", "https"].contains(url.scheme?.lowercased() ?? "")
-            let canOpenInPreview = web && networkAllows(url)
+            let openableHere = web && canOpenInPreview(url)
             switch parent.settings.externalLinks {
             case .block:
                 parent.onExternalNavigation(.blocked(url, reason: "External links are blocked in Advanced Settings."))
-                return .cancel
-            case .inApp where canOpenInPreview:
-                return .allow
-            case .inApp:
-                parent.onExternalNavigation(.blocked(url, reason: "This document's network access doesn't allow loading \(url.host ?? "that site") in the preview."))
                 return .cancel
             case .systemBrowser where userInitiated:
                 UIApplication.shared.open(url)
                 return .cancel
             case .systemBrowser, .ask:
                 // Scripted redirects are never opened without asking.
-                parent.onExternalNavigation(.ask(url, canOpenInPreview: canOpenInPreview))
+                parent.onExternalNavigation(.ask(url, canOpenInPreview: openableHere))
                 return .cancel
             }
         }
@@ -196,9 +191,15 @@ struct PreviewWebView: UIViewRepresentable {
             }
         }
 
-        /// Opens a URL the user approved in the "open link" dialog inside the preview.
+        /// Only pages of devices on the local network may replace the document in the preview, and
+        /// only when the document is allowed to reach them. Websites always open outside the app.
+        func canOpenInPreview(_ url: URL) -> Bool {
+            LocalNetworkHost.isLocal(url: url) && networkAllows(url)
+        }
+
+        /// Opens a local device page the user approved in the "open link" dialog inside the preview.
         func loadApproved(_ url: URL) {
-            guard networkAllows(url) else { return }
+            guard canOpenInPreview(url) else { return }
             if let host = url.host?.lowercased() { approvedHosts.insert(host) }
             webView?.load(URLRequest(url: url))
         }

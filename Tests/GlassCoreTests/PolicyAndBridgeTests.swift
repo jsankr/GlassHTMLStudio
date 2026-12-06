@@ -256,6 +256,12 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(AppSettings.clampZoom(.nan), 1.0)
     }
 
+    func testRemovedInAppLinkSettingFallsBackToAsk() throws {
+        let s = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"externalLinks": "inApp"}"#.utf8))
+        XCTAssertEqual(s.externalLinks, .ask)
+        XCTAssertFalse(ExternalLinkBehavior.allCases.map(\.rawValue).contains("inApp"))
+    }
+
     func testSaveAndLoadRoundTrip() throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "glass-test-\(UUID())"))
         var s = AppSettings(); s.pageZoom = 1.5; s.externalLinks = .block; s.storage = .iCloud

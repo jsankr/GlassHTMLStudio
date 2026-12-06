@@ -69,7 +69,7 @@ struct SettingsScreen: View {
                 ForEach(ExternalLinkBehavior.allCases) { Text($0.title).tag($0) }
             }
         } header: { Text("Advanced Settings") } footer: {
-            Text("External links are links to websites, email or phone numbers. \"Open inside the preview\" works only when the document's network access allows that address.")
+            Text("External links are links to websites, email or phone numbers. Websites always open outside the app; only pages of devices on your local network can open in the preview, when the document allows local devices.")
         }
     }
 

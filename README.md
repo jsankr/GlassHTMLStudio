@@ -15,7 +15,7 @@ SwiftUI + WKWebView app for opening, previewing and editing HTML on iOS. Origina
 | **Notifications** | Pages with JavaScript and reminders allowed can schedule local notifications with `GlassStudio.scheduleReminder()`. Tapping one opens the document. Reminders can be listed and cancelled per document. |
 | **Favorites** | Star documents. Favorites appear at the top of the library. |
 | **Search in HTML** | Search text across every HTML file in the library (optionally CSS/JS too). Results show file:line with context, and tapping one opens the editor at the match. |
-| **Advanced Settings** | Page zoom (50–300%), always-allow pinch zoom, external link behaviour (ask / default browser / inside preview / block), editor font size, highlighting, and default permissions for new documents. |
+| **Advanced Settings** | Page zoom (50–300%), always-allow pinch zoom, external link behaviour (ask / default browser / block; websites never load inside the app), editor font size, highlighting, and default permissions for new documents. |
 
 Also: rename, delete, filter by name, share a page or a whole folder, "Open in Glass HTML Studio" from Files/Mail/Safari, JavaScript `alert`/`confirm`/`prompt`, and audio/video byte-range support.
 

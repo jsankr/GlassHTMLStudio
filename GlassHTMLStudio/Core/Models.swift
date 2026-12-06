@@ -89,15 +89,16 @@ struct DocumentMeta: Codable, Hashable, Identifiable {
     }
 }
 
-/// Where the document opens when a link is tapped inside a preview.
+/// What happens when a preview tries to open a website. Websites never load inside the preview
+/// (no in-app web browsing); only pages of local-network devices can, when the document allows it.
+/// A stored value from older versions ("inApp") decodes to `.ask`.
 enum ExternalLinkBehavior: String, Codable, CaseIterable, Identifiable {
-    case ask, systemBrowser, inApp, block
+    case ask, systemBrowser, block
     var id: String { rawValue }
     var title: String {
         switch self {
         case .ask: return "Ask every time"
         case .systemBrowser: return "Open in default browser"
-        case .inApp: return "Open inside the preview"
         case .block: return "Block external links"
         }
     }
