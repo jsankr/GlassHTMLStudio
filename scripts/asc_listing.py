@@ -16,6 +16,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 import urllib.parse
@@ -30,7 +31,8 @@ EDITABLE_VERSION_STATES = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJE
 # Age rating: answer "none" to every content question and "no" to every capability question.
 # Only attributes the API returns are sent, so new or retired questions don't break the run.
 AGE_BOOL_FALSE = {"gambling", "unrestrictedWebAccess", "lootBox", "messagingAndChat", "parentalControls",
-                  "ageAssurance", "userGeneratedContent", "advertising", "healthOrWellnessTopics"}
+                  "ageAssurance", "userGeneratedContent", "advertising", "healthOrWellnessTopics",
+                  "datingAndRelationships"}
 AGE_SKIP = {"kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride",
             "developerAgeRatingInfoUrl", "seventeenPlus"}
 
@@ -100,12 +102,23 @@ class Listing:
                 attrs[key] = False
             else:
                 attrs[key] = "NONE"
-        try:
-            self.c.call("PATCH", f"/ageRatingDeclarations/{decl['id']}",
-                        {"data": {"type": "ageRatingDeclarations", "id": decl["id"], "attributes": attrs}})
-            log(f"Age rating: {len(attrs)} answers set (no restricted content, no unrestricted web access)")
-        except ASCError as e:
-            warn(f"Age rating not set automatically; answer it in App Information > Age Rating. {e}")
+        # Apple adds questions over time and an unanswered one carries no type. When Apple reports the
+        # expected type of an answer, use it ("no" for yes/no questions, "none" for frequency ones).
+        for _ in range(8):
+            try:
+                self.c.call("PATCH", f"/ageRatingDeclarations/{decl['id']}",
+                            {"data": {"type": "ageRatingDeclarations", "id": decl["id"], "attributes": attrs}})
+                log(f"Age rating: {len(attrs)} answers set (no restricted content, no unrestricted web access)")
+                return
+            except ASCError as e:
+                fixes = re.findall(r"attribute '(\w+)'\.? Expected an? (\w+)", str(e))
+                if not fixes:
+                    break
+                for name, expected in fixes:
+                    attrs[name] = False if expected.upper() == "BOOLEAN" else "NONE"
+                log(f"Age rating: corrected answer types for {', '.join(n for n, _ in fixes)}")
+                last = e
+        warn(f"Age rating not set automatically; answer it in App Information > Age Rating. {last if 'last' in locals() else ''}")
 
     # -- version -----------------------------------------------------------------------------
 
