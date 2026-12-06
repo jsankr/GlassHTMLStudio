@@ -6,3 +6,8 @@ DerivedData/
 *.xcresult
 xcuserdata/
 .DS_Store
+Config/Info.plist
+Config/*.entitlements
+.build/
+.swiftpm/
+Package.resolved

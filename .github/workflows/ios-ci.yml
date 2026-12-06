@@ -10,9 +10,19 @@ permissions:
   contents: read
 
 jobs:
-  build-and-test:
+  core-tests-linux:
+    name: Core tests (Swift on Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: swift:6.0
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+
+  ios-build-and-test:
+    name: iOS build + simulator tests
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -43,9 +53,10 @@ jobs:
           echo "Using simulator $UDID"
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
 
-      - name: Build and run unit tests
+      - name: Build and run unit + integration tests
         run: |
           set -o pipefail
+          mkdir -p build
           xcodebuild test \
             -project GlassHTMLStudio.xcodeproj \
             -scheme GlassHTMLStudio \
@@ -53,15 +64,20 @@ jobs:
             -derivedDataPath build \
             -resultBundlePath build/TestResults.xcresult \
             CODE_SIGNING_ALLOWED=NO \
-            | tee build/xcodebuild.log | grep -E "error:|warning:|Test Case|Executed|\*\* (TEST|BUILD)"
+            | tee build/xcodebuild.log | grep -E "error:|warning:|Test Case .*(passed|failed)|Executed|\*\* (TEST|BUILD)"
 
-      - name: Verify generated Info.plist
+      - name: Verify Info.plist
         run: |
           PLIST=$(find build/Build/Products -path '*GlassHTMLStudio.app/Info.plist' | head -1)
           plutil -p "$PLIST"
-          plutil -extract CFBundleDisplayName raw "$PLIST" | grep -qx "Glass HTML Studio"
-          plutil -extract LSApplicationQueriesSchemes json -o - "$PLIST" | grep -q googlechromes \
-            || { echo "::error::LSApplicationQueriesSchemes missing - Chrome canOpenURL check will always fail"; exit 1; }
+          check() { plutil -extract "$1" json -o - "$PLIST" | grep -q "$2" || { echo "::error::$1 missing or wrong"; exit 1; }; }
+          check CFBundleDisplayName "Glass HTML Studio"
+          check LSApplicationQueriesSchemes googlechromes
+          check NSLocalNetworkUsageDescription "local network"
+          check NSAppTransportSecurity NSAllowsLocalNetworking
+          check CFBundleDocumentTypes public.html
+          check NSUbiquitousContainers iCloud.com.example.GlassHTMLStudio
+          check LSSupportsOpeningDocumentsInPlace true
 
       - name: Upload test results
         if: always()

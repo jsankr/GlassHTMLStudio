@@ -1,0 +1,8 @@
+body { font: 16px system-ui, sans-serif; margin: 24px; background: #eef6f8; color: #12383b; }
+h1 { color: #086d70; }
+section { background: white; border-radius: 14px; padding: 14px 16px; margin: 14px 0; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+input { font: inherit; padding: 6px 8px; border: 1px solid #b8d4d6; border-radius: 8px; width: 100%; box-sizing: border-box; margin: 6px 0; }
+input[type=number] { width: 80px; }
+button { font: inherit; padding: 8px 14px; border: 0; border-radius: 10px; background: #086d70; color: white; margin-right: 6px; }
+pre { white-space: pre-wrap; background: #f4f8f9; padding: 10px; border-radius: 8px; font-size: 13px; }
+.hint { color: #4a6a6d; font-size: 14px; }

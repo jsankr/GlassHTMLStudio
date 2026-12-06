@@ -3,34 +3,78 @@ options:
   bundleIdPrefix: com.example
   deploymentTarget:
     iOS: '17.0'
+  createIntermediateGroups: true
 settings:
   base:
-    SWIFT_VERSION: '5.9'
+    SWIFT_VERSION: '5.0'
     TARGETED_DEVICE_FAMILY: '1,2'
-    GENERATE_INFOPLIST_FILE: YES
-    INFOPLIST_KEY_CFBundleDisplayName: Glass HTML Studio
-    INFOPLIST_KEY_UIApplicationSupportsDocumentBrowser: NO
-    INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
-    INFOPLIST_KEY_UISupportsDocumentBrowser: NO
-    INFOPLIST_KEY_UIFileSharingEnabled: YES
-    INFOPLIST_KEY_LSApplicationQueriesSchemes: googlechromes
     CODE_SIGN_STYLE: Automatic
     IPHONEOS_DEPLOYMENT_TARGET: '17.0'
+    MARKETING_VERSION: '2.0.0'
+    CURRENT_PROJECT_VERSION: '1'
 targets:
   GlassHTMLStudio:
     type: application
     platform: iOS
     sources:
       - GlassHTMLStudio
+    info:
+      path: Config/Info.plist
+      properties:
+        CFBundleDisplayName: Glass HTML Studio
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # Files app: show the library under "On My iPhone" and open documents in place.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UISupportsDocumentBrowser: false
+        # "Open in Glass HTML Studio" from Files, Mail, Safari downloads, AirDrop …
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: HTML Document
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.html]
+        # Lets the app check whether Chrome is installed.
+        LSApplicationQueriesSchemes: [googlechromes, googlechrome]
+        # Local Devices: smart home, heating, routers, NAS on the local network.
+        NSLocalNetworkUsageDescription: Glass HTML Studio connects to devices on your local network, such as smart home hubs or heating controllers, only for documents you allow to use local devices.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSAllowsArbitraryLoadsInWebContent: true
+        # iCloud Drive: the library folder is visible as "Glass HTML Studio" in the Files app.
+        # Change the container ID together with PRODUCT_BUNDLE_IDENTIFIER (see README).
+        NSUbiquitousContainers:
+          iCloud.com.example.GlassHTMLStudio:
+            NSUbiquitousContainerIsDocumentScopePublic: true
+            NSUbiquitousContainerName: Glass HTML Studio
+            NSUbiquitousContainerSupportedFolderLevels: Any
+    entitlements:
+      path: Config/GlassHTMLStudio.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.example.GlassHTMLStudio]
+        com.apple.developer.ubiquity-container-identifiers: [iCloud.com.example.GlassHTMLStudio]
+        com.apple.developer.icloud-services: [CloudDocuments]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.GlassHTMLStudio
-        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        GENERATE_INFOPLIST_FILE: NO
   GlassHTMLStudioTests:
     type: bundle.unit-test
     platform: iOS
     sources:
       - GlassHTMLStudioTests
+      - Tests/GlassCoreTests
     dependencies:
       - target: GlassHTMLStudio
     settings:

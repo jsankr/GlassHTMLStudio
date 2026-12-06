@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Heating Panel (example)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Heating Panel</h1>
+  <p class="hint">Example for Glass HTML Studio. In Document Settings turn on JavaScript, set Network to
+    <b>Local devices only</b> and allow reminders.</p>
+
+  <section>
+    <h2>Local device</h2>
+    <label>Device URL <input id="url" value="http://192.168.1.40/api/status"></label>
+    <button id="fetch">Read status</button>
+    <pre id="out">–</pre>
+  </section>
+
+  <section>
+    <h2>Reminder</h2>
+    <label>Remind me in <input id="minutes" type="number" value="1" min="1"> minute(s)</label>
+    <button id="remind">Schedule</button>
+    <button id="list">List</button>
+    <pre id="rem">–</pre>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
