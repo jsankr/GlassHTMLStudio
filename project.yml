@@ -26,3 +26,25 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.GlassHTMLStudio
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+  GlassHTMLStudioTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - GlassHTMLStudioTests
+    dependencies:
+      - target: GlassHTMLStudio
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.GlassHTMLStudioTests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  GlassHTMLStudio:
+    build:
+      targets:
+        GlassHTMLStudio: all
+        GlassHTMLStudioTests: [test]
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - GlassHTMLStudioTests

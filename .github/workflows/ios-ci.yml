@@ -1,0 +1,73 @@
+name: iOS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Pick iOS simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)["devices"]
+          ios=[(k,v) for k,v in d.items() if "iOS" in k]
+          ios.sort(key=lambda kv: [int(x) for x in kv[0].rsplit("iOS-",1)[1].split("-")], reverse=True)
+          for _,devs in ios:
+              for dev in devs:
+                  if dev["name"].startswith("iPhone"):
+                      print(dev["udid"]); sys.exit()
+          ')
+          echo "Using simulator $UDID"
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Build and run unit tests
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project GlassHTMLStudio.xcodeproj \
+            -scheme GlassHTMLStudio \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build \
+            -resultBundlePath build/TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee build/xcodebuild.log | grep -E "error:|warning:|Test Case|Executed|\*\* (TEST|BUILD)"
+
+      - name: Verify generated Info.plist
+        run: |
+          PLIST=$(find build/Build/Products -path '*GlassHTMLStudio.app/Info.plist' | head -1)
+          plutil -p "$PLIST"
+          plutil -extract CFBundleDisplayName raw "$PLIST" | grep -qx "Glass HTML Studio"
+          plutil -extract LSApplicationQueriesSchemes json -o - "$PLIST" | grep -q googlechromes \
+            || { echo "::error::LSApplicationQueriesSchemes missing - Chrome canOpenURL check will always fail"; exit 1; }
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            build/TestResults.xcresult
+            build/xcodebuild.log

@@ -175,8 +175,11 @@ struct ExternalBrowserView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var publishedURL = ""
     @State private var notice = ""
-    private var validated: URL? {
-        guard let url = URL(string: publishedURL.trimmingCharacters(in: .whitespacesAndNewlines)),
+    private var validated: URL? { Self.validatedHTTPSURL(publishedURL) }
+
+    /// Accepts only absolute HTTPS URLs with a host and no embedded credentials.
+    nonisolated static func validatedHTTPSURL(_ text: String) -> URL? {
+        guard let url = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
               url.scheme?.lowercased() == "https", let host = url.host, !host.isEmpty,
               url.user == nil, url.password == nil else { return nil }
         return url
