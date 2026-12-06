@@ -96,6 +96,14 @@ jobs:
             mkdir -p "$d" && cp "$SIGN_DIR/app.mobileprovision" "$d/$UUID.mobileprovision"
           done
           echo "KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+          # What Apple put in the profile: the iCloud containers must include the app's container.
+          security cms -D -i "$SIGN_DIR/app.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          echo "Profile iCloud containers:"
+          /usr/libexec/PlistBuddy -c "Print :Entitlements:com.apple.developer.icloud-container-identifiers" "$RUNNER_TEMP/profile.plist" || echo "  (none)"
+          if ! /usr/libexec/PlistBuddy -c "Print :Entitlements:com.apple.developer.icloud-container-identifiers" "$RUNNER_TEMP/profile.plist" 2>/dev/null | grep -q "iCloud.com.jsankr.glassstudio"; then
+            echo "::error::App ID com.jsankr.glassstudio has no iCloud container selected. In Identifiers > com.jsankr.glassstudio > iCloud > Edit, tick iCloud.com.jsankr.glassstudio and Save."
+            exit 1
+          fi
 
       - name: Archive (Release, App Store signing)
         run: |
