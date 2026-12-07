@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "apply = update the listing only; submit = update and submit for review; age-rating = only the age rating answers"
+        description: "apply = update the listing only; submit = update and submit for review; age-rating = only the age rating answers; promo = only the promotional text (no review needed)"
         type: choice
-        options: [apply, submit, age-rating]
+        options: [apply, submit, age-rating, promo]
         default: apply
 
 permissions:

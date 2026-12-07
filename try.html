@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Try Glass HTML Studio in your browser</title>
+  <meta name="description" content="Preview an HTML file or pasted code in your browser, privately. Two free previews, then get Glass HTML Studio for iPhone and iPad.">
+  <meta property="og:title" content="Try Glass HTML Studio in your browser">
+  <meta property="og:description" content="Preview an HTML file or pasted code privately. Nothing is uploaded.">
+  <meta property="og:image" content="https://jsankr.github.io/GlassHTMLStudio/site/screenshots/preview-og.jpg">
+  <meta name="theme-color" content="#0d2530">
+  <link rel="icon" href="site/app-icon.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --deep: #0d2530; --sea: #17444f; --glass: rgba(214,245,240,.07); --line: rgba(214,245,240,.14);
+      --text: #e9f5f2; --muted: #9dbdb8; --mint: #6ee7c8; --amber: #ffb547;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--deep); }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      font: 1.0625rem/1.55 "Bricolage Grotesque", system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+      background: radial-gradient(50rem 32rem at 90% -10%, rgba(110,231,200,.14), transparent 60%),
+                  linear-gradient(180deg, var(--deep), #123a44 55%, var(--deep)); background-repeat: no-repeat;
+    }
+    a { color: var(--mint); text-underline-offset: 3px; }
+    :focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; border-radius: 6px; }
+    code, pre, textarea { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    .wrap { width: min(72rem, 100% - 2.5rem); margin-inline: auto; }
+    .bar { display: flex; align-items: center; justify-content: space-between; padding-block: 1.2rem; }
+    .brand { display: flex; align-items: center; gap: .6rem; font-weight: 700; color: var(--text); text-decoration: none; }
+    .brand img { width: 30px; height: 30px; border-radius: 8px; }
+    .bar a.home { color: var(--muted); text-decoration: none; font-size: .95rem; }
+    .bar a.home:hover { color: var(--text); }
+
+    header.intro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.5rem; padding-block: 1.5rem 1.8rem; }
+    h1 { margin: 0; font-size: clamp(2.1rem, 5vw, 3.4rem); line-height: 1; font-weight: 800; letter-spacing: -.03em; }
+    .sub { margin: .7rem 0 0; color: var(--muted); max-width: 34rem; }
+
+    /* Allowance: one slot per free preview, filled as they are used */
+    .allowance { display: flex; align-items: center; gap: .8rem; color: var(--muted); font-size: .95rem; }
+    .slots { display: flex; gap: .4rem; }
+    .slot { font: 600 .8rem/1 "JetBrains Mono", monospace; padding: .45rem .6rem; border-radius: 8px;
+            border: 1px solid var(--mint); color: var(--mint); }
+    .slot.used { border-color: var(--line); color: rgba(157,189,184,.55); text-decoration: line-through; }
+
+    .stage { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: 1.2rem; align-items: start; padding-bottom: 3rem; }
+    .panel { background: var(--glass); border: 1px solid var(--line); border-radius: 20px; padding: 1.2rem; }
+
+    .tabs { display: flex; gap: .3rem; padding: .25rem; border-radius: 999px; background: rgba(0,0,0,.18); margin-bottom: 1rem; }
+    .tabs button { flex: 1; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 600; padding: .5rem; border-radius: 999px; cursor: pointer; }
+    .tabs button[aria-selected="true"] { background: var(--sea); color: var(--text); }
+
+    .drop { display: grid; place-items: center; text-align: center; gap: .5rem; min-height: 13rem; padding: 1.2rem;
+            border: 1.5px dashed rgba(110,231,200,.45); border-radius: 14px; color: var(--muted); cursor: pointer; }
+    .drop.over { background: rgba(110,231,200,.08); border-color: var(--mint); }
+    .drop strong { color: var(--text); display: block; font-size: 1.05rem; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .75rem 1.2rem; border-radius: 999px;
+           font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; border: 0; }
+    .btn.primary { background: var(--mint); color: #06302a; }
+    .btn.primary:hover { background: #8ff0d6; }
+    .btn.quiet { background: none; color: var(--text); border: 1px solid var(--line); }
+    .btn.quiet:hover { background: var(--glass); }
+    textarea { width: 100%; min-height: 13rem; resize: vertical; border-radius: 14px; border: 1px solid var(--line); padding: .9rem;
+               background: rgba(0,0,0,.22); color: var(--text); font-size: .85rem; line-height: 1.5; }
+    .paste-actions { display: flex; justify-content: flex-end; margin-top: .7rem; }
+    .fine { color: var(--muted); font-size: .88rem; margin: 1rem 0 0; }
+    .fine ul { margin: .4rem 0 0; padding-left: 1.1rem; }
+    .error { color: var(--amber); font-size: .92rem; margin: .7rem 0 0; min-height: 1.2em; }
+
+    /* Preview */
+    .viewer { display: flex; flex-direction: column; min-height: 34rem; padding: 0; overflow: hidden; }
+    .viewer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; padding: .7rem .9rem; border-bottom: 1px solid var(--line); }
+    .doc-name { flex: 1; min-width: 8rem; font: 600 .9rem "JetBrains Mono", monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .seg { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+    .seg button { border: 0; background: none; color: var(--muted); font: inherit; font-size: .9rem; font-weight: 600; padding: .35rem .8rem; cursor: pointer; }
+    .seg button[aria-pressed="true"] { background: var(--sea); color: var(--text); }
+    .switch { display: flex; align-items: center; gap: .45rem; font-size: .9rem; color: var(--muted); cursor: pointer; user-select: none; }
+    .switch input { appearance: none; width: 2.3rem; height: 1.35rem; border-radius: 999px; background: rgba(0,0,0,.3); border: 1px solid var(--line);
+                    position: relative; cursor: pointer; margin: 0; }
+    .switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 1rem; height: 1rem; border-radius: 50%; background: var(--muted); transition: transform .15s; }
+    .switch input:checked { background: rgba(255,181,71,.25); border-color: var(--amber); }
+    .switch input:checked::after { transform: translateX(.95rem); background: var(--amber); }
+    .switch input:checked + span { color: var(--amber); }
+    .surface { flex: 1; position: relative; background: #fff; }
+    .surface iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+    .surface pre { position: absolute; inset: 0; margin: 0; overflow: auto; padding: 1rem; background: #0a1e26; color: #cfe3df; font-size: .82rem; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+    .empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 2rem; background: #0f2f38; color: var(--muted); }
+    .empty p { max-width: 22rem; margin: 0; }
+
+    /* After the free previews */
+    .offer { text-align: left; }
+    .offer img { width: 64px; height: 64px; border-radius: 15px; }
+    .offer h2 { margin: .9rem 0 .4rem; font-size: 1.45rem; line-height: 1.15; letter-spacing: -.015em; }
+    .offer p { color: #cfe3df; margin: 0 0 .9rem; }
+    .offer ul { margin: 0 0 1.2rem; padding-left: 1.1rem; color: #cfe3df; }
+    .offer li { margin-bottom: .3rem; }
+    .offer .btn { width: 100%; }
+    .offer .small { font-size: .86rem; color: var(--muted); margin: .8rem 0 0; }
+    [hidden] { display: none !important; }
+
+    footer { border-top: 1px solid var(--line); padding-block: 1.4rem 2.5rem; color: var(--muted); font-size: .92rem; }
+    footer p { margin: .3rem 0; }
+
+    @media (max-width: 52rem) {
+      .stage { grid-template-columns: 1fr; }
+      .viewer { min-height: 70vh; }
+    }
+    @media (prefers-reduced-motion: reduce) { .switch input::after { transition: none; } }
+  </style>
+</head>
+<body>
+  <div class="wrap bar">
+    <a class="brand" href="./"><img src="site/app-icon.webp" alt="" width="30" height="30">Glass HTML Studio</a>
+    <a class="home" href="./">About the app</a>
+  </div>
+
+  <main class="wrap">
+    <header class="intro">
+      <div>
+        <h1>Try it in your browser</h1>
+        <p class="sub">Open an HTML file or paste code and see it rendered. Your file stays on this page: nothing is uploaded.</p>
+      </div>
+      <div class="allowance" aria-live="polite">
+        <div class="slots" id="slots" aria-hidden="true"></div>
+        <span id="allowance-text"></span>
+      </div>
+    </header>
+
+    <div class="stage">
+      <section class="panel" aria-label="Choose what to preview">
+        <div id="input">
+          <div class="tabs" role="tablist">
+            <button role="tab" id="tab-file" aria-selected="true" aria-controls="pane-file">Open a file</button>
+            <button role="tab" id="tab-paste" aria-selected="false" aria-controls="pane-paste">Paste code</button>
+          </div>
+          <div id="pane-file" role="tabpanel" aria-labelledby="tab-file">
+            <label class="drop" id="drop">
+              <span><strong>Drop an .html file here</strong>or tap to choose one</span>
+              <input type="file" id="file" accept=".html,.htm,text/html" hidden>
+            </label>
+          </div>
+          <div id="pane-paste" role="tabpanel" aria-labelledby="tab-paste" hidden>
+            <label for="code" class="fine" style="display:block;margin:0 0 .5rem">HTML, with any CSS and JavaScript inline</label>
+            <textarea id="code" spellcheck="false" placeholder="<h1>Hello</h1>"></textarea>
+            <div class="paste-actions"><button class="btn primary" id="paste-go">Preview</button></div>
+          </div>
+          <p class="error" id="error" role="alert"></p>
+          <div class="fine">
+            The browser preview is limited:
+            <ul>
+              <li>One file at a time, up to 1 MB</li>
+              <li>No folders, so linked CSS, images and pages don't load</li>
+              <li>No internet or network access from the page</li>
+              <li>Read-only source, no editing or saving</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="offer" id="offer" hidden>
+          <img src="site/app-icon.webp" alt="" width="64" height="64">
+          <h2>You've used your 2 free previews</h2>
+          <p>Get Glass HTML Studio for iPhone and iPad to keep going, with everything the browser can't do:</p>
+          <ul>
+            <li>Unlimited files and whole project folders</li>
+            <li>CSS, images and linked pages load from the folder</li>
+            <li>Edit the source with find and replace</li>
+            <li>iCloud Drive, favorites and search</li>
+            <li>Local devices and reminders, with your permission</li>
+          </ul>
+          <a class="btn primary" id="store" href="https://apps.apple.com/app/glass-html-studio/id6843589107">View on the App Store</a>
+          <p class="small">One purchase, yours for life. No subscription, no ads, no tracking.</p>
+        </div>
+      </section>
+
+      <section class="panel viewer" aria-label="Preview">
+        <div class="viewer-bar">
+          <span class="doc-name" id="doc-name">No document</span>
+          <label class="switch" title="Scripts in the page run only when this is on">
+            <input type="checkbox" id="js"><span>JavaScript</span>
+          </label>
+          <div class="seg" role="group" aria-label="View">
+            <button id="show-preview" aria-pressed="true">Preview</button>
+            <button id="show-source" aria-pressed="false">Source</button>
+          </div>
+        </div>
+        <div class="surface">
+          <div class="empty" id="empty"><p>Your page appears here. JavaScript stays off until you turn it on, as in the app.</p></div>
+          <iframe id="frame" title="Page preview" sandbox hidden></iframe>
+          <pre id="source" hidden></pre>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="wrap">
+    <p>Local. Private. No tracking. This page counts previews in your browser's storage only.</p>
+    <p><a href="./">About the app</a> &nbsp; <a href="support.html">Support</a> &nbsp; <a href="privacy.html">Privacy policy</a></p>
+  </footer>
+
+  <script>
+  (function () {
+    "use strict";
+    var FREE = 2, MAX_BYTES = 1024 * 1024, KEY = "glassstudio.try.v1";
+    // Pages run in an opaque origin (no allow-same-origin) with no network access.
+    var CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:";
+
+    var $ = function (id) { return document.getElementById(id); };
+    var memory = { used: [] };   // fallback when storage is blocked
+
+    function load() {
+      try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.used)) return s; } catch (e) {}
+      return memory;
+    }
+    function save(state) {
+      memory = state;
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    }
+    // A short fingerprint so reopening the same page doesn't spend another preview.
+    function fingerprint(text) {
+      var h = 2166136261;
+      for (var i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return (h >>> 0).toString(36) + ":" + text.length;
+    }
+
+    var current = null;   // { name, html }
+
+    function renderAllowance() {
+      var used = Math.min(load().used.length, FREE), left = FREE - used, slots = $("slots");
+      slots.innerHTML = "";
+      for (var i = 0; i < FREE; i++) {
+        var s = document.createElement("span");
+        s.className = "slot" + (i < used ? " used" : "");
+        s.textContent = "<preview>";
+        slots.appendChild(s);
+      }
+      $("allowance-text").textContent = left === 1 ? "1 free preview left" : left + " free previews left";
+      var out = left === 0;
+      $("input").hidden = out;
+      $("offer").hidden = !out;
+      document.querySelector(".viewer").hidden = out && !current;
+    }
+
+    function withPolicy(html) {
+      var meta = '<meta http-equiv="Content-Security-Policy" content="' + CSP + '">';
+      if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, function (m) { return m + meta; });
+      if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, function (m) { return m + "<head>" + meta + "</head>"; });
+      if (/^\s*<!doctype[^>]*>/i.test(html)) return html.replace(/^\s*<!doctype[^>]*>/i, function (m) { return m + meta; });
+      return meta + html;
+    }
+
+    function draw() {
+      if (!current) return;
+      var frame = $("frame"), js = $("js").checked, showSource = $("show-source").getAttribute("aria-pressed") === "true";
+      $("empty").hidden = true;
+      $("doc-name").textContent = current.name;
+      frame.setAttribute("sandbox", js ? "allow-scripts" : "");
+      frame.srcdoc = withPolicy(current.html);
+      $("source").textContent = current.html;
+      frame.hidden = showSource;
+      $("source").hidden = !showSource;
+    }
+
+    function open(name, html) {
+      $("error").textContent = "";
+      if (!html.trim()) { $("error").textContent = "That file is empty. Choose an HTML file with some content."; return; }
+      var state = load(), id = fingerprint(html);
+      if (state.used.indexOf(id) === -1) {
+        if (state.used.length >= FREE) { renderAllowance(); return; }
+        state.used.push(id);
+        save(state);
+      }
+      current = { name: name, html: html };
+      draw();
+      renderAllowance();
+    }
+
+    function readFile(file) {
+      if (!file) return;
+      if (!/\.html?$/i.test(file.name) && file.type !== "text/html") {
+        $("error").textContent = "Choose an .html or .htm file."; return;
+      }
+      if (file.size > MAX_BYTES) {
+        $("error").textContent = "That file is over 1 MB. The app opens files of any size."; return;
+      }
+      var r = new FileReader();
+      r.onload = function () { open(file.name, String(r.result)); };
+      r.onerror = function () { $("error").textContent = "The file couldn't be read. Try choosing it again."; };
+      r.readAsText(file);
+    }
+
+    // Input
+    $("file").addEventListener("change", function (e) { readFile(e.target.files[0]); e.target.value = ""; });
+    var drop = $("drop");
+    drop.tabIndex = 0;
+    drop.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); }
+    });
+    ["dragenter", "dragover"].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add("over"); }); });
+    ["dragleave", "drop"].forEach(function (t) { drop.addEventListener(t, function () { drop.classList.remove("over"); }); });
+    drop.addEventListener("drop", function (e) { e.preventDefault(); readFile(e.dataTransfer.files[0]); });
+    $("paste-go").addEventListener("click", function () {
+      var code = $("code").value;
+      if (code.length > MAX_BYTES) { $("error").textContent = "That code is over 1 MB. The app has no limit."; return; }
+      open("Pasted code", code);
+    });
+
+    function selectTab(which) {
+      var file = which === "file";
+      $("tab-file").setAttribute("aria-selected", String(file));
+      $("tab-paste").setAttribute("aria-selected", String(!file));
+      $("pane-file").hidden = !file;
+      $("pane-paste").hidden = file;
+    }
+    $("tab-file").addEventListener("click", function () { selectTab("file"); });
+    $("tab-paste").addEventListener("click", function () { selectTab("paste"); });
+
+    // Viewer controls redraw the same document and never spend a preview.
+    $("js").addEventListener("change", draw);
+    $("show-preview").addEventListener("click", function () { this.setAttribute("aria-pressed", "true"); $("show-source").setAttribute("aria-pressed", "false"); draw(); });
+    $("show-source").addEventListener("click", function () { this.setAttribute("aria-pressed", "true"); $("show-preview").setAttribute("aria-pressed", "false"); draw(); });
+
+    renderAllowance();
+  })();
+  </script>
+</body>
+</html>

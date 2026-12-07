@@ -4,6 +4,10 @@ and optionally submits the version for review.
 
     asc_listing.py apply  [--metadata AppStore/metadata.json]
     asc_listing.py submit [--metadata AppStore/metadata.json]
+    asc_listing.py promo  [--metadata AppStore/metadata.json]
+
+"promo" changes only the promotional text, on every version that has the listing's locale. Apple
+lets promotional text change at any time without a new version or review.
 
 Sets: content rights, categories, subtitle, privacy policy URL, age rating answers, version number,
 copyright, release type, description, keywords, promotional text, support/marketing URLs, App
@@ -156,6 +160,27 @@ class Listing:
                 "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": self.version_id}}}}})["data"]["id"]
         log("Description, keywords, promotional text and URLs set")
 
+    def promo(self):
+        versions = self.c.call("GET", f"/apps/{self.app_id}/appStoreVersions" + q({"filter[platform]": "IOS", "limit": 20}))["data"]
+        changed = 0
+        for v in versions:
+            a = v["attributes"]
+            state = a.get("appVersionState") or a.get("appStoreState") or ""
+            locs = self.c.call("GET", f"/appStoreVersions/{v['id']}/appStoreVersionLocalizations")["data"]
+            for loc in locs:
+                if loc["attributes"]["locale"] != self.m["locale"]:
+                    continue
+                try:
+                    self.c.call("PATCH", f"/appStoreVersionLocalizations/{loc['id']}", {"data": {
+                        "type": "appStoreVersionLocalizations", "id": loc["id"],
+                        "attributes": {"promotionalText": self.m["promotional_text"]}}})
+                    changed += 1
+                    log(f"Promotional text set on version {a.get('versionString')} ({state})")
+                except ASCError as e:
+                    warn(f"Version {a.get('versionString')} ({state}): {e}")
+        if not changed:
+            raise SystemExit("::error::Promotional text wasn't changed on any version")
+
     def review_details(self):
         r = self.m["review"]
         attrs = {"contactFirstName": r["first_name"], "contactLastName": r["last_name"], "contactEmail": r["email"],
@@ -258,7 +283,7 @@ class Listing:
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("command", choices=["apply", "submit", "age-rating"])
+    p.add_argument("command", choices=["apply", "submit", "age-rating", "promo"])
     p.add_argument("--metadata", default="AppStore/metadata.json")
     args = p.parse_args()
     with open(args.metadata) as f:
@@ -266,6 +291,9 @@ def main():
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     try:
         listing = Listing(meta)
+        if args.command == "promo":
+            listing.promo()
+            return
         if args.command == "age-rating":
             infos = listing.c.call("GET", f"/apps/{listing.app_id}/appInfos")["data"]
             for info in infos:
